@@ -1,0 +1,157 @@
+# 🎓 UNLaM Study - Roadmap de Desarrollo
+
+## Visión General
+Plataforma centralizada e interactiva para estudiantes de Ingeniería Informática de la UNLaM. Permite acceder a recursos por materia, practicar con trivias/parciales pasados y colaborar en foros.
+
+> **Estado actual de la autenticación:** el login requiere un código OTP enviado al correo
+> `@alumno.unlam.edu.ar` en cada inicio de sesión y la sesión viaja en una cookie `HttpOnly`.
+> Las menciones a JWT en `localStorage` que aparecen más abajo son parte del historial del
+> sprint y no describen el flujo vigente.
+
+---
+
+## 🚀 Sprint 1: Fundamentos, Autenticación y Moderación de Recursos (MVP) ✅
+**Objetivo:** Tener la base funcional con TDD, autenticación restringida a la UNLaM y carga/aprobación de links de estudio de 1er año.
+
+> **Estado:** completado. Stack real: **.NET 10** (ASP.NET Core + EF Core) + PostgreSQL, y React 19 + TS + Vite + Tailwind v4.
+
+* **Backend (.NET 10 + PostgreSQL + EF Core):**
+  - ✅ Configuración de DbContext y migraciones PostgreSQL (`InitialCreate`).
+  - ✅ TDD en Entidades del Dominio (`User`, `Subject`, `Unit`, `Resource`) — 42 tests.
+  - ✅ Auth: Registro y Login JWT. Validación estricta del dominio `@alumno.unlam.edu.ar`.
+  - ✅ Roles y Permisos: `Student`, `Moderator`, `Admin`.
+  - ✅ Endpoint de Materias: carga inicial de las **14 materias de 1er año** (carrera 201, Plan Nuevo).
+  - ✅ Unidades de las materias cursadas (`03624`, `03625`, `03627`, `03632`, `00901`) rearmadas según los **cronogramas reales de cátedra**; sincronización idempotente de unidades al iniciar (renombra, agrega y quita según el seed).
+  - ✅ Recursos (`Resource`) con estado `Pending`, `Approved`, `Rejected`.
+  - ✅ Panel de Moderación: endpoints para aprobar (+10 reputación) o rechazar recursos.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Layout base y Routing (React Router 7).
+  - ✅ Pantallas de Login y Registro con manejo de errores y JWT en LocalStorage.
+  - ✅ Dashboard de 1er Año: vista Materia → Unidades → Links a apuntes/recursos.
+  - ✅ Formulario para enviar nuevos links de estudio.
+  - ✅ Vista de Moderación para rol `Moderator`/`Admin`.
+
+### Materias de 1er año (carrera 201 - Plan Nuevo)
+`03621` Matemática Discreta · `03622` Análisis Matemático I · `03623` Programación Inicial ·
+`03624` Introducción a los Sistemas de Información · `03625` Sistemas de Numeración ·
+`03626` Principios de Calidad de Software · `00901` Inglés Nivel I · `00911` Computación Nivel I ·
+`03627` Álgebra y Geometría Analítica I · `03628` Física I · `03629` Programación Estructurada Básica ·
+`03630` Introducción a la Gestión de Requisitos · `03631` Fundamentos de Sistemas Embebidos ·
+`03632` Introducción a los Proyectos Informáticos
+
+---
+
+## 📝 Sprint 1.5: Motor de Parciales (exámenes jugables) y escala de notas UNLaM ✅
+**Objetivo:** Permitir que los alumnos importen parciales pasados en JSON, los rindan online y obtengan una nota con la escala de la UNLaM.
+
+> **Estado:** completado. Suite de tests: **Domain 106 · Application 39 · Api 18 = 163** (xUnit + FluentAssertions + Moq).
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ Agregado `Exam` (aprobación/rechazo) con el contenido del examen guardado como JSON canónico (`jsonb`).
+  - ✅ Modelo de examen: secciones `MultipleChoice`, `ClozeChoice`, `Cloze`, `Matching`, `Unscramble`, `Dialogue` y `Open`.
+  - ✅ Importador tolerante (`ExamJson`) que acepta alias/variantes de formato y devuelve errores claros.
+  - ✅ Corrección server-side: respuestas abiertas se autoevalúan (Bien / Más o menos / No); las demás se comparan ignorando mayúsculas, tildes y puntuación.
+  - ✅ Escalas de nota: **Inglés (bandas UNLaM)** y **porcentual genérica 1-100 → 1-10** (configurable por examen).
+  - ✅ Moderación de exámenes con la misma lógica que los recursos (+10 de reputación al autor).
+* **Backend (API):**
+  - ✅ `POST /api/exams` (importar), `GET /api/exams/subject/{id}`, `GET /api/exams/{id}`, `POST /api/exams/grade`.
+  - ✅ `GET /api/moderation/pending-exams`, `PATCH /api/moderation/exams/{id}/approve|reject`.
+  - ✅ Seed de un examen de ejemplo aprobado en **Inglés Nivel I** (`00901`).
+  - ✅ Migración `AddExams`.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Toggle de contraseña (mostrar/ocultar) en Login y Registro.
+  - ✅ Página de importación de exámenes (pegar JSON + selección de materia, con ejemplo).
+  - ✅ Reproductor de examen con widgets por tipo de sección y corrección + nota.
+  - ✅ **Práctica rápida** (secciones al azar de un examen) y **práctica mixta** (secciones de varios exámenes de la materia).
+  - ✅ Panel de moderación con pestañas Recursos / Exámenes.
+
+---
+
+## 📖 Sprint 1.6: Guías de Estudio (resumen por temas con rondas de preguntas) ✅
+**Objetivo:** Permitir subir un resumen de la materia dividido en temas; el estudiante lo recorre tema por tema: lectura → ronda de Verdadero/Falso → ronda de Multiple Choice, con feedback y explicación al responder mal.
+
+> **Estado:** completado. Suite de tests: **Domain 151 · Application 63 · Api 31 = 245** (xUnit + FluentAssertions + Moq).
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ Agregado `StudyGuide` (nivel materia, aprobación/rechazo como recursos y exámenes) con el resumen guardado como JSON canónico (`jsonb`).
+  - ✅ Modelo de guía: temas con bloques de lectura (`subtitulo`, `parrafo`, `lista`), ronda de Verdadero/Falso y ronda de Multiple Choice, cada pregunta con su explicación.
+  - ✅ Importador tolerante (`GuideJson`) con alias de propiedades y formatos alternativos; emisor canónico (`GuideSerializer`) que re-importa sin pérdida.
+  - ✅ Corrección server-side por pregunta (`CheckAnswer`): devuelve si acertó, la respuesta correcta y la explicación; el detalle público no expone respuestas.
+  - ✅ Moderación de guías con la misma lógica que recursos/exámenes (+10 de reputación al autor); las subidas de Moderator/Admin se publican directamente.
+* **Backend (API):**
+  - ✅ `POST /api/guides` (importar), `PUT /api/guides/{id}` (editar), `GET /api/guides/subject/{id}`, `GET /api/guides/{id}`, `GET /api/guides/{id}/source` (JSON canónico para editar), `POST /api/guides/{id}/check`.
+  - ✅ `GET /api/moderation/pending-guides`, `PATCH /api/moderation/guides/{id}/approve|reject`.
+  - ✅ Seed de la guía completa de **Introducción a los Proyectos Informáticos** (`03632`): 8 temas, 97 preguntas con explicaciones.
+  - ✅ Seed adicional con la guía **"Primer parcial — Repaso de los 2 temas"**: el primer parcial tomado la semana pasada (temas 1 y 2, 40 preguntas convertidas a Verdadero/Falso y Multiple Choice, con distractores completados donde faltaban).
+  - ✅ Seed de **2 exámenes jugables** ("Primer parcial — Tema 1/Tema 2") generados desde las mismas preguntas de la guía, para rendirlos desde "Exámenes y práctica".
+  - ✅ Migración `AddStudyGuides`.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Reproductor de guía (`GuideRunner`): lectura del tema, ronda de Verdadero/Falso, ronda de Multiple Choice, feedback inmediato con explicación al fallar, botón "Ver resumen" y pantalla final con puntajes y opción de repetir.
+  - ✅ Página de importación de guías (pegar JSON, subir archivo `.json`, cargar ejemplo) con mensaje según el rol.
+  - ✅ Página de edición (solo Moderator/Admin) que carga el JSON canónico y guarda con `PUT`.
+  - ✅ Panel "Guías de estudio" en la materia y pestaña "Guías" en el panel de moderación.
+
+---
+
+## ⭐ Sprint 1.7: "Mis materias" — materias en curso primero ✅
+**Objetivo:** Que cada alumno marque las materias que está cursando y las vea primero en el dashboard.
+
+> **Estado:** completado. Suite de tests: **Domain 155 · Application 70 · Api 34 = 259** (xUnit + FluentAssertions + Moq).
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ Agregado `UserSubject` (par único usuario-materia) para registrar las materias en curso; migración `AddUserSubjects`.
+  - ✅ Endpoints idempotentes `POST`/`DELETE /api/subjects/{id}/mine`; `GET /api/subjects` agrega `IsMine` cuando la petición viene con token.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Menú de tres puntos en cada card del dashboard (con sesión iniciada) para agregar/quitar la materia de "Mis materias".
+  - ✅ Sección **"Mis materias"** primero en el listado, con "Otras materias" debajo.
+
+---
+
+## ✏️ Sprint 1.8: Parciales de desarrollo (matemática) con resolución modelo ✅
+**Objetivo:** Que las materias con ejercicios abiertos (matemática, física, etc.) también se puedan practicar: ejercicios con incisos, resolución modelo y autoevaluación.
+
+> **Estado:** completado. Suite de tests: **Domain 159 · Application 73 · Api 34 = 266** (xUnit + FluentAssertions + Moq).
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ Importador tolerante extendido: formato **"de desarrollo"** (`ejercicios` → `enunciado` + `incisos`), con `solucion`/`resolucion` por inciso, `puntos` por ejercicio y títulos por defecto.
+  - ✅ Los ítems autoevaluados exponen su **resolución modelo** en el detalle (`model`); los ítems con corrección automática siguen ocultando la respuesta.
+  - ✅ Seed de la práctica del primer parcial de **Álgebra y Geometría Analítica I** (`03627`): 4 ejercicios, 8 incisos con resolución modelo.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ **"Ver resolución"** antes de corregir en las secciones abiertas (y visible al terminar); 2 puntos por inciso para que "Más o menos" acredite la mitad.
+  - ✅ Las secciones numeradas se titulan **"Ejercicio N"**.
+  - ✅ Render de fórmulas **LaTeX en línea** (`$...$`, `\(...\)`) con **KaTeX** en enunciados, opciones y resoluciones.
+  - ✅ Ejemplo de desarrollo en la página de importación de exámenes.
+
+---
+
+## 🧠 Sprint 2: Motor de Trivias, Preguntas de Parciales y Reputación
+**Objetivo:** Gamificación inicial e interacción con la base de datos de parciales pasados.
+
+* **Backend:**
+  - TDD del Modelo de Preguntas (`Question`) y Opciones (`Option`). Tipos: `MultipleChoice`, `TrueFalse`.
+  - Motor de Generación de Trivias: Elección aleatoria de $N$ preguntas por unidad/materia.
+  - Endpoint de Submit y Corrección Automática en Server-side.
+  - Sistema de Puntos de Reputación (+10 por aporte aprobado, puntos por trivias completadas).
+  - Leaderboard/Ranking de estudiantes.
+* **Frontend:**
+  - Interfaz interactiva de Trivias (Temporizador, opciones, feedback inmediato).
+  - Formulario para que los alumnos carguen preguntas de parciales viejos.
+  - Sección de Ranking en la Home.
+
+---
+
+## 💬 Sprint 3: Foro de Consultas y Búsqueda Avanzada
+**Objetivo:** Interacción comunitaria y resolución de dudas sobre ejercicios o apuntes.
+
+* **Backend:**
+  - Hilos de discusión por Materia/Unidad (`Post` y `Comment`).
+  - Marcar respuesta como "Solución Correcta" (+5 reputación).
+* **Frontend:**
+  - Interfaz estilo foro (hilos, respuestas, votos positivos/negativos).
+  - Buscador global de apuntes y preguntas.
+
+---
+
+## 🔮 Sprint 4: IA Integration & Escala a toda la carrera
+* Automatización de ingesta de parciales desde PDFs usando IA (Groq/Gemini).
+* Expansión a 2do, 3er, 4to y 5to año de Ingeniería Informática UNLaM.

@@ -1,0 +1,101 @@
+@host = http://localhost:5074
+@email = juan.perez@alumno.unlam.edu.ar
+@password = TU_PASSWORD_DE_PRUEBA
+@challengeId = PEGAR_CHALLENGE_ID
+@code = PEGAR_CODIGO
+@sessionToken = PEGAR_VALOR_DE_COOKIE_unlam_session
+@csrfToken = PEGAR_CSRF_TOKEN
+@year = 1
+@unitId = 00000000-0000-0000-0000-000000000000
+@resourceId = 00000000-0000-0000-0000-000000000000
+
+# 1) Registro: la API responde 202 con challengeId.
+# En Development el código aparece en el log de la API (LoggingEmailSender).
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}",
+  "fullName": "Juan Pérez"
+}
+
+### 2) Verificar registro: copiar el csrfToken y la cookie unlam_session de la respuesta.
+POST {{host}}/api/auth/register/verify
+Content-Type: application/json
+
+{
+  "challengeId": "{{challengeId}}",
+  "code": "{{code}}"
+}
+
+### 3) Consultar la sesión actual (no requiere CSRF porque es GET).
+GET {{host}}/api/auth/session
+Cookie: unlam_session={{sessionToken}}
+
+### 4) Reenviar el código si no llegó (cooldown de 60 segundos).
+POST {{host}}/api/auth/otp/resend
+Content-Type: application/json
+
+{
+  "challengeId": "{{challengeId}}"
+}
+
+### 5) Login: paso 1, validar email/contraseña y pedir un código.
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### 6) Login: paso 2, verificar el código. La API setea la cookie de sesión.
+POST {{host}}/api/auth/login/verify
+Content-Type: application/json
+
+{
+  "challengeId": "{{challengeId}}",
+  "code": "{{code}}"
+}
+
+### 7) Materias de primer año (público).
+GET {{host}}/api/subjects?year={{year}}
+Accept: application/json
+
+### 8) Unidades de una materia (público).
+GET {{host}}/api/subjects/00000000-0000-0000-0000-000000000000/units
+Accept: application/json
+
+### 9) Crear recurso (requiere cookie + CSRF).
+POST {{host}}/api/resources
+Content-Type: application/json
+Cookie: unlam_session={{sessionToken}}
+X-CSRF-Token: {{csrfToken}}
+
+{
+  "unitId": "{{unitId}}",
+  "title": "Resumen de parcial 1",
+  "url": "https://drive.google.com/file/d/example",
+  "resourceType": "Drive"
+}
+
+### 10) Recursos aprobados de una unidad (público).
+GET {{host}}/api/resources/unit/{{unitId}}
+Accept: application/json
+
+### 11) Recursos pendientes (Moderator/Admin, cookie + CSRF).
+GET {{host}}/api/moderation/pending-resources
+Cookie: unlam_session={{sessionToken}}
+
+### 12) Aprobar recurso (Moderator/Admin, cookie + CSRF).
+PATCH {{host}}/api/moderation/resources/{{resourceId}}/approve
+Cookie: unlam_session={{sessionToken}}
+X-CSRF-Token: {{csrfToken}}
+
+### 13) Cerrar sesión (cookie + CSRF).
+POST {{host}}/api/auth/logout
+Cookie: unlam_session={{sessionToken}}
+X-CSRF-Token: {{csrfToken}}
+
+###

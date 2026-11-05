@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="UNLaM Study">
+  <rect width="64" height="64" rx="14" fill="#ecfdf5"/>
+  <path
+    d="M32 20c-4-3-9-4.5-15-4.5H12v28h5c6 0 11 1.5 15 4.5 4-3 9-4.5 15-4.5h5v-28h-5c-6 0-11 1.5-15 4.5Z"
+    fill="none"
+    stroke="#047857"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <path d="M32 20v28" fill="none" stroke="#047857" stroke-width="3" stroke-linecap="round"/>
+  <path
+    d="M18 24h8M18 30h8M38 24h8M38 30h8"
+    fill="none"
+    stroke="#0f172a"
+    stroke-opacity="0.45"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+</svg>

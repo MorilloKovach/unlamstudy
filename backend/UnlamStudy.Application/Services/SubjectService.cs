@@ -1,0 +1,113 @@
+using UnlamStudy.Application.Abstractions.Persistence;
+using UnlamStudy.Application.Abstractions.Services;
+using UnlamStudy.Application.Dtos.Subjects;
+using UnlamStudy.Application.Seed;
+using UnlamStudy.Domain.Entities;
+
+namespace UnlamStudy.Application.Services;
+
+/// <inheritdoc cref="ISubjectService" />
+public class SubjectService : ISubjectService
+{
+    private readonly ISubjectRepository _subjectRepository;
+    private readonly IUserSubjectRepository _userSubjectRepository;
+    private readonly IUnitOfWork _unitOfWork;
+
+    public SubjectService(
+        ISubjectRepository subjectRepository,
+        IUserSubjectRepository userSubjectRepository,
+        IUnitOfWork unitOfWork)
+    {
+        _subjectRepository = subjectRepository ?? throw new ArgumentNullException(nameof(subjectRepository));
+        _userSubjectRepository = userSubjectRepository ?? throw new ArgumentNullException(nameof(userSubjectRepository));
+        _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
+    }
+
+    public async Task<IReadOnlyList<SubjectDto>> GetSubjectsByYearAsync(
+        int year,
+        Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (year <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(year), "El año debe ser mayor a cero.");
+        }
+
+        var subjects = await _subjectRepository.GetByYearAsync(year, cancellationToken);
+
+        var mySubjectIds = userId is null
+            ? new HashSet<Guid>()
+            : (await _userSubjectRepository.GetSubjectIdsByUserAsync(userId.Value, cancellationToken)).ToHashSet();
+
+        return subjects
+            .Select(subject => MapToDto(subject, mySubjectIds.Contains(subject.Id)))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<UnitDto>> GetUnitsBySubjectAsync(Guid subjectId, CancellationToken cancellationToken = default)
+    {
+        var subject = await _subjectRepository.GetByIdAsync(subjectId, cancellationToken)
+            ?? throw new KeyNotFoundException($"No se encontró la materia con Id '{subjectId}'.");
+
+        return subject.Units
+            .OrderBy(unit => unit.UnitNumber)
+            .Select(unit => new UnitDto(unit.Id, unit.SubjectId, unit.UnitNumber, unit.Title))
+            .ToList();
+    }
+
+    public async Task AddMySubjectAsync(Guid userId, Guid subjectId, CancellationToken cancellationToken = default)
+    {
+        var subject = await _subjectRepository.GetByIdAsync(subjectId, cancellationToken)
+            ?? throw new KeyNotFoundException($"No se encontró la materia con Id '{subjectId}'.");
+
+        var existing = await _userSubjectRepository.GetAsync(userId, subjectId, cancellationToken);
+        if (existing is not null)
+        {
+            return;
+        }
+
+        await _userSubjectRepository.AddAsync(
+            new UserSubject(Guid.NewGuid(), userId, subject.Id),
+            cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RemoveMySubjectAsync(Guid userId, Guid subjectId, CancellationToken cancellationToken = default)
+    {
+        var existing = await _userSubjectRepository.GetAsync(userId, subjectId, cancellationToken);
+        if (existing is null)
+        {
+            return;
+        }
+
+        await _userSubjectRepository.RemoveAsync(existing, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SubjectDto>> SeedFirstYearSubjectsAsync(CancellationToken cancellationToken = default)
+    {
+        if (await _subjectRepository.AnyAsync(cancellationToken))
+        {
+            var existing = await _subjectRepository.GetAllAsync(cancellationToken);
+            return existing.Select(subject => MapToDto(subject)).ToList();
+        }
+
+        var subjects = FirstYearSubjects.Create();
+
+        await _subjectRepository.AddRangeAsync(subjects, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return subjects.Select(subject => MapToDto(subject)).ToList();
+    }
+
+    internal static SubjectDto MapToDto(Subject subject, bool isMine = false) => new(
+        subject.Id,
+        subject.Name,
+        subject.Code,
+        subject.Year,
+        subject.Units
+            .OrderBy(u => u.UnitNumber)
+            .Select(u => new UnitDto(u.Id, u.SubjectId, u.UnitNumber, u.Title))
+            .ToList(),
+        isMine);
+}

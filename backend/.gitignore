@@ -1,0 +1,11 @@
+# Configuracion local y credenciales (no se publican)
+appsettings.Local.json
+appsettings.*.Local.json
+.env
+.env.*
+!.env.example
+secrets.json
+*.secret
+*.pfx
+*.pem
+*.key

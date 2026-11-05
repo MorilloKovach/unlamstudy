@@ -1,0 +1,270 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  --color-institutional-50: #f8fafc;
+  --color-institutional-100: #f1f5f9;
+  --color-institutional-200: #e2e8f0;
+  --color-institutional-300: #cbd5e1;
+  --color-institutional-400: #94a3b8;
+  --color-institutional-500: #64748b;
+  --color-institutional-600: #475569;
+  --color-institutional-700: #1e293b;
+  --color-institutional-800: #0f172a;
+  --color-institutional-900: #020617;
+  --color-institutional-950: #080c14;
+
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-300: #6ee7b7;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+  --color-emerald-800: #065f46;
+  --color-emerald-900: #064e3b;
+  --color-emerald-950: #022c22;
+
+  /* Alias de compatibilidad: los componentes históricos usan brand-* */
+  --color-brand-50: #ecfdf5;
+  --color-brand-100: #d1fae5;
+  --color-brand-200: #a7f3d0;
+  --color-brand-300: #6ee7b7;
+  --color-brand-400: #34d399;
+  --color-brand-500: #10b981;
+  --color-brand-600: #059669;
+  --color-brand-700: #047857;
+  --color-brand-800: #065f46;
+  --color-brand-900: #064e3b;
+  --color-brand-950: #022c22;
+
+  --dark-mode-bg: #1e293b;
+  --dark-mode-card: #0f172a;
+  --dark-mode-text: #f1f5f9;
+  --light-mode-bg: #f8fafc;
+  --light-mode-card: #ffffff;
+  --light-mode-border: #e2e8f0;
+  --light-mode-text: #0f172a;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #f8fafc;
+    color: #0f172a;
+    font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: var(--color-emerald-100);
+    color: var(--color-institutional-800);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-emerald-600);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .container-page {
+    width: 100%;
+    max-width: 72rem;
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  .card {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-institutional-200);
+    background-color: #ffffff;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 6px -1px rgb(15 23 42 / 0.05);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.75rem;
+    padding: 0.625rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    transition: all 150ms ease;
+    cursor: pointer;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  .btn-primary {
+    background-color: var(--color-emerald-600);
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgb(5 150 105 / 0.25);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-emerald-700);
+    transform: translateY(-1px);
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--color-institutional-300);
+    background-color: #ffffff;
+    color: var(--color-institutional-800);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-institutional-100);
+    border-color: var(--color-institutional-200);
+  }
+
+  .btn-danger {
+    background-color: #dc2626;
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgb(220 38 38 / 0.25);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background-color: #b91c1c;
+    transform: translateY(-1px);
+  }
+
+  .btn-ghost {
+    color: var(--color-institutional-500);
+  }
+
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--color-institutional-100);
+    color: var(--color-institutional-800);
+  }
+
+  .btn-sm {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+    border-radius: 0.625rem;
+  }
+
+  .input {
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-institutional-300);
+    background-color: var(--color-institutional-50);
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    color: var(--color-institutional-800);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .input::placeholder {
+    color: var(--color-institutional-400);
+  }
+
+  .input:focus {
+    outline: none;
+    border-color: var(--color-emerald-500);
+    box-shadow: 0 0 0 3px rgb(16 185 129 / 0.15);
+  }
+
+  .input:disabled {
+    background-color: var(--color-institutional-100);
+    color: var(--color-institutional-500);
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--color-institutional-600);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border-radius: 9999px;
+    padding: 0.2rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.1rem;
+    background-color: var(--color-emerald-100);
+    color: var(--color-emerald-700);
+  }
+
+  .skeleton {
+    border-radius: 0.75rem;
+    background: linear-gradient(90deg, var(--color-institutional-100) 25%, var(--color-institutional-200) 37%, var(--color-institutional-100) 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+  }
+
+  .page-title {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--color-institutional-800);
+  }
+
+  .section-title {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+    font-weight: 600;
+    color: var(--color-institutional-800);
+  }
+
+  .muted {
+    color: var(--color-institutional-400);
+  }
+
+  .animate-fade-in {
+    animation: fade-in 300ms ease both;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0 50%;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

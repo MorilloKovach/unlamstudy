@@ -1,0 +1,533 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { changePassword, getMyActivity, getMySubmissions, getProfile, updateProfile } from '../api/me'
+import { useAuth } from '../auth/authContext'
+import { Alert } from '../components/Alert'
+import { EmptyState, ListSkeleton, Skeleton } from '../components/ui/Feedback'
+import {
+  BookOpenIcon,
+  CheckIcon,
+  ClipboardCheckIcon,
+  TargetIcon,
+  UploadIcon,
+} from '../components/ui/Icons'
+import { ProgressBar, StatCard } from '../components/ui/StatCard'
+import { useToast } from '../components/ui/toastContext'
+import { formatDate, resourceStatusLabels } from '../lib/format'
+import type { MyActivity, MySubmissions, SubmissionKind, UserProfile } from '../types/api'
+
+type Tab = 'summary' | 'submissions' | 'account'
+
+const tabs: { id: Tab; label: string }[] = [
+  { id: 'summary', label: 'Resumen' },
+  { id: 'submissions', label: 'Mis aportes' },
+  { id: 'account', label: 'Cuenta' },
+]
+
+const kindLabels: Record<SubmissionKind, string> = {
+  Resource: 'Apunte',
+  Exam: 'Examen',
+  Guide: 'Guía',
+}
+
+const statusStyles: Record<string, string> = {
+  Approved: 'bg-emerald-50 text-emerald-700',
+  Pending: 'bg-amber-50 text-amber-700',
+  Rejected: 'bg-red-50 text-red-700',
+}
+
+export function ProfilePage() {
+  const { refreshProfile } = useAuth()
+  const { showToast } = useToast()
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [activity, setActivity] = useState<MyActivity | null>(null)
+  const [submissions, setSubmissions] = useState<MySubmissions | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('summary')
+
+  useEffect(() => {
+    let active = true
+
+    Promise.allSettled([getProfile(), getMyActivity(), getMySubmissions()]).then(
+      ([profileResult, activityResult, submissionsResult]) => {
+        if (!active) return
+
+        if (profileResult.status === 'fulfilled') {
+          setProfile(profileResult.value)
+          setError(null)
+        } else {
+          setError('No se pudo cargar tu perfil. Probá recargar la página.')
+        }
+
+        if (activityResult.status === 'fulfilled') setActivity(activityResult.value)
+        if (submissionsResult.status === 'fulfilled') setSubmissions(submissionsResult.value)
+        setLoading(false)
+      },
+    )
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const handleProfileSaved = (updated: UserProfile) => {
+    setProfile(updated)
+    void refreshProfile().catch(() => undefined)
+    showToast('success', 'Tus datos se actualizaron correctamente.')
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <div className="card flex items-center gap-4 p-6">
+          <Skeleton className="h-16 w-16 rounded-2xl" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-6 w-1/3" />
+            <Skeleton className="h-4 w-1/2" />
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton key={index} className="h-24" />
+          ))}
+        </div>
+        <ListSkeleton rows={3} />
+      </div>
+    )
+  }
+
+  if (error || !profile) {
+    return <Alert variant="error">{error ?? 'No se pudo cargar el perfil.'}</Alert>
+  }
+
+  const initials = profile.fullName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('')
+
+  return (
+    <div className="space-y-6">
+      <header className="card relative overflow-hidden p-6 sm:p-7">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-50 blur-2xl" />
+        <div className="relative flex flex-wrap items-center gap-5">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 text-xl font-bold text-white shadow-lg shadow-emerald-900/20">
+            {initials || <BookOpenIcon className="h-6 w-6" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{profile.fullName}</h1>
+              <span className="badge bg-brand-50 text-brand-700">{roleLabel(profile.role)}</span>
+            </div>
+            <p className="mt-0.5 truncate text-sm text-slate-500">{profile.email}</p>
+            <p className="mt-1 text-xs text-slate-400">Miembro desde {formatDate(profile.createdAt)}</p>
+          </div>
+          <div className="flex gap-2">
+            <div className="rounded-xl bg-amber-50 px-4 py-2 text-center">
+              <p className="text-xl font-bold text-amber-700">{profile.reputationPoints}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Reputación</p>
+            </div>
+            <div className="rounded-xl bg-emerald-50 px-4 py-2 text-center">
+              <p className="text-xl font-bold text-emerald-700">{profile.approvedContributions}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Aportes</p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+              tab === item.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="animate-fade-in">
+        {tab === 'summary' && <SummaryTab activity={activity} />}
+        {tab === 'submissions' && <SubmissionsTab submissions={submissions} />}
+        {tab === 'account' && <AccountTab profile={profile} onSaved={handleProfileSaved} />}
+      </div>
+    </div>
+  )
+}
+
+function SummaryTab({ activity }: { activity: MyActivity | null }) {
+  if (!activity) {
+    return <Alert variant="info">Todavía no pudimos cargar tu actividad.</Alert>
+  }
+
+  const { summary, recent, subjects } = activity
+
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard
+          label="Exámenes"
+          value={summary.examAttempts}
+          hint="intentos guardados"
+          icon={<ClipboardCheckIcon className="h-5 w-5" />}
+        />
+        <StatCard
+          label="Guías"
+          value={summary.guidesCompleted}
+          hint="completadas"
+          icon={<BookOpenIcon className="h-5 w-5" />}
+          tone="emerald"
+        />
+        <StatCard
+          label="Promedio exámenes"
+          value={summary.averageExamGrade || '—'}
+          hint="sobre 10"
+          icon={<TargetIcon className="h-5 w-5" />}
+          tone="sky"
+        />
+        <StatCard
+          label="Aciertos en guías"
+          value={`${summary.averageGuidePercentage}%`}
+          hint="promedio"
+          icon={<CheckIcon className="h-5 w-5" />}
+          tone="amber"
+        />
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="card p-5">
+          <h2 className="section-title">Actividad reciente</h2>
+          <p className="mt-1 text-sm text-slate-500">Tus últimos exámenes y guías.</p>
+
+          {recent.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+              Todavía no registraste actividad. ¡Empezá con una práctica!
+            </div>
+          ) : (
+            <ul className="mt-4 space-y-2">
+              {recent.slice(0, 8).map((item) => (
+                <li key={`${item.type}-${item.targetId}-${item.createdAt}`}>
+                  <Link
+                    to={item.type === 'Exam' ? `/exams/${item.targetId}` : `/guides/${item.targetId}`}
+                    className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+                  >
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500">
+                      {item.type === 'Exam' ? (
+                        <ClipboardCheckIcon className="h-4 w-4" />
+                      ) : (
+                        <BookOpenIcon className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-slate-800">{item.title}</p>
+                      <p className="text-xs text-slate-400">
+                        {item.subjectName} · {formatDate(item.createdAt)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-bold text-slate-800">
+                        {item.type === 'Exam' ? `${item.grade ?? '—'}/10` : `${item.percentage}%`}
+                      </span>
+                      <span className="block text-[10px] text-slate-400">
+                        {item.score}/{item.total}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="card p-5">
+          <h2 className="section-title">Progreso por materia</h2>
+          <p className="mt-1 text-sm text-slate-500">Tu promedio y actividad en cada materia.</p>
+
+          {subjects.length === 0 ? (
+            <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+              Cuando rindas exámenes o completes guías vas a ver tu progreso acá.
+            </div>
+          ) : (
+            <div className="mt-4 space-y-4">
+              {subjects.map((subject) => (
+                <Link
+                  key={subject.subjectId}
+                  to={`/subjects/${subject.subjectId}`}
+                  className="block rounded-xl border border-slate-100 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+                >
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-800">{subject.subjectName}</p>
+                    <span className="badge bg-slate-100 text-slate-600">{subject.subjectCode}</span>
+                  </div>
+                  <ProgressBar
+                    value={subject.averageGrade * 10}
+                    label={`${subject.guidesCompleted} guías · ${subject.examsTaken} exámenes`}
+                    tone={subject.averageGrade >= 7 ? 'emerald' : subject.averageGrade >= 4 ? 'amber' : 'brand'}
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function SubmissionsTab({ submissions }: { submissions: MySubmissions | null }) {
+  const [filter, setFilter] = useState<'All' | 'Pending' | 'Approved' | 'Rejected'>('All')
+
+  const filtered = useMemo(() => {
+    if (!submissions) return []
+    return filter === 'All'
+      ? submissions.items
+      : submissions.items.filter((item) => item.status === filter)
+  }, [filter, submissions])
+
+  if (!submissions) {
+    return <Alert variant="info">No se pudieron cargar tus aportes.</Alert>
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-3">
+        <div className="card p-4 text-center">
+          <p className="text-2xl font-bold text-amber-600">{submissions.pending}</p>
+          <p className="text-xs font-medium text-slate-500">Pendientes</p>
+        </div>
+        <div className="card p-4 text-center">
+          <p className="text-2xl font-bold text-emerald-600">{submissions.approved}</p>
+          <p className="text-xs font-medium text-slate-500">Aprobados</p>
+        </div>
+        <div className="card p-4 text-center">
+          <p className="text-2xl font-bold text-red-500">{submissions.rejected}</p>
+          <p className="text-xs font-medium text-slate-500">Rechazados</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {(['All', 'Pending', 'Approved', 'Rejected'] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setFilter(item)}
+            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+              filter === item ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100'
+            }`}
+          >
+            {item === 'All' ? 'Todos' : resourceStatusLabels[item]}
+          </button>
+        ))}
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<UploadIcon className="h-7 w-7" />}
+          title={submissions.items.length === 0 ? 'Todavía no compartiste material' : 'No hay aportes en este estado'}
+          description="Compartí un apunte, examen o guía y sumá reputación cuando sea aprobado."
+          action={
+            <Link to="/resources/new" className="btn btn-primary btn-sm">
+              Compartir apunte
+            </Link>
+          }
+        />
+      ) : (
+        <div className="space-y-2">
+          {filtered.map((submission) => (
+            <article key={`${submission.kind}-${submission.id}`} className="card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="badge bg-slate-100 text-slate-600">{kindLabels[submission.kind]}</span>
+                    <span className={`badge ${statusStyles[submission.status] ?? 'bg-slate-100 text-slate-600'}`}>
+                      {resourceStatusLabels[submission.status]}
+                    </span>
+                    <span className="text-xs text-slate-400">{submission.subjectName}</span>
+                  </div>
+                  <h3 className="mt-1.5 font-semibold text-slate-900">{submission.title}</h3>
+                  <p className="text-xs text-slate-400">
+                    Enviado el {formatDate(submission.createdAt)}
+                    {submission.reviewedAt ? ` · Revisado el ${formatDate(submission.reviewedAt)}` : ''}
+                  </p>
+                  {submission.status === 'Rejected' && submission.reviewNote && (
+                    <div className="mt-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">
+                      <span className="font-semibold">Motivo del rechazo:</span> {submission.reviewNote}
+                    </div>
+                  )}
+                </div>
+                <Link
+                  to={
+                    submission.kind === 'Guide'
+                      ? `/guides/${submission.id}`
+                      : submission.kind === 'Exam'
+                        ? `/exams/${submission.id}`
+                        : `/subjects/${submission.subjectId}`
+                  }
+                  className="btn btn-secondary btn-sm shrink-0"
+                >
+                  Ver
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function AccountTab({
+  profile,
+  onSaved,
+}: {
+  profile: UserProfile
+  onSaved: (updated: UserProfile) => void
+}) {
+  const { showToast } = useToast()
+  const [fullName, setFullName] = useState(profile.fullName)
+  const [savingName, setSavingName] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
+
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [repeatPassword, setRepeatPassword] = useState('')
+  const [savingPassword, setSavingPassword] = useState(false)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
+
+  const handleName = async (event: FormEvent) => {
+    event.preventDefault()
+    setNameError(null)
+    setSavingName(true)
+    try {
+      const updated = await updateProfile(fullName)
+      onSaved(updated)
+    } catch (cause) {
+      setNameError(cause instanceof Error ? cause.message : 'No se pudo actualizar tu nombre.')
+    } finally {
+      setSavingName(false)
+    }
+  }
+
+  const handlePassword = async (event: FormEvent) => {
+    event.preventDefault()
+    setPasswordError(null)
+
+    if (newPassword !== repeatPassword) {
+      setPasswordError('Las contraseñas nuevas no coinciden.')
+      return
+    }
+
+    setSavingPassword(true)
+    try {
+      await changePassword(currentPassword, newPassword)
+      setCurrentPassword('')
+      setNewPassword('')
+      setRepeatPassword('')
+      showToast('success', 'Tu contraseña se actualizó correctamente.')
+    } catch (cause) {
+      setPasswordError(cause instanceof Error ? cause.message : 'No se pudo cambiar la contraseña.')
+    } finally {
+      setSavingPassword(false)
+    }
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <section className="card p-6">
+        <h2 className="section-title">Datos personales</h2>
+        <p className="mt-1 text-sm text-slate-500">Actualizá tu nombre visible en la comunidad.</p>
+
+        {nameError && <div className="mt-4"><Alert variant="error">{nameError}</Alert></div>}
+
+        <form onSubmit={handleName} className="mt-5 space-y-4">
+          <div>
+            <label className="label" htmlFor="profile-email">Email institucional</label>
+            <input id="profile-email" value={profile.email} disabled className="input" />
+            <p className="mt-1 text-xs text-slate-400">El email no se puede modificar.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="profile-name">Nombre completo</label>
+            <input
+              id="profile-name"
+              value={fullName}
+              onChange={(event) => setFullName(event.target.value)}
+              className="input"
+              required
+              maxLength={120}
+            />
+          </div>
+          <button type="submit" disabled={savingName || fullName.trim() === profile.fullName} className="btn btn-primary">
+            {savingName ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </form>
+      </section>
+
+      <section className="card p-6">
+        <h2 className="section-title">Seguridad</h2>
+        <p className="mt-1 text-sm text-slate-500">Cambiá tu contraseña periódicamente.</p>
+
+        {passwordError && <div className="mt-4"><Alert variant="error">{passwordError}</Alert></div>}
+
+        <form onSubmit={handlePassword} className="mt-5 space-y-4">
+          <div>
+            <label className="label" htmlFor="current-password">Contraseña actual</label>
+            <input
+              id="current-password"
+              type="password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              className="input"
+              required
+              autoComplete="current-password"
+            />
+          </div>
+          <div>
+            <label className="label" htmlFor="new-password">Nueva contraseña</label>
+            <input
+              id="new-password"
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              className="input"
+              required
+              minLength={10}
+              maxLength={72}
+              autoComplete="new-password"
+            />
+            <p className="mt-1 text-xs text-slate-400">Mínimo 10 caracteres.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="repeat-password">Repetir nueva contraseña</label>
+            <input
+              id="repeat-password"
+              type="password"
+              value={repeatPassword}
+              onChange={(event) => setRepeatPassword(event.target.value)}
+              className="input"
+              required
+              minLength={10}
+              maxLength={72}
+              autoComplete="new-password"
+            />
+          </div>
+          <button type="submit" disabled={savingPassword} className="btn btn-primary">
+            {savingPassword ? 'Actualizando…' : 'Cambiar contraseña'}
+          </button>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+function roleLabel(role: UserProfile['role']): string {
+  if (role === 'Admin') return 'Administrador'
+  if (role === 'Moderator') return 'Moderador'
+  return 'Estudiante'
+}

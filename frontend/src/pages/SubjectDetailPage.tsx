@@ -1,0 +1,513 @@
+import { useEffect, useState } from 'react'
+import type { ComponentType } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { getSubjectOverview } from '../api/discovery'
+import { getExamsBySubject } from '../api/exams'
+import { getGuidesBySubject } from '../api/guides'
+import { getApprovedResourcesByUnit } from '../api/resources'
+import { useAuth } from '../auth/authContext'
+import { Alert } from '../components/Alert'
+import { EmptyState, ListSkeleton, Skeleton } from '../components/ui/Feedback'
+import {
+  BoltIcon,
+  BookOpenIcon,
+  ClipboardCheckIcon,
+  FileTextIcon,
+  ShuffleIcon,
+} from '../components/ui/Icons'
+import { examTypeLabels, formatDate, resourceTypeLabels } from '../lib/format'
+import type {
+  ExamSummary,
+  GuideSummary,
+  Resource,
+  SubjectOverview,
+  SubjectUnitOverview,
+} from '../types/api'
+
+type Tab = 'resources' | 'guides' | 'exams'
+
+const tabs: {
+  id: Tab
+  label: string
+  icon: ComponentType<{ className?: string }>
+}[] = [
+  { id: 'resources', label: 'Apuntes', icon: FileTextIcon },
+  { id: 'guides', label: 'Guías', icon: BookOpenIcon },
+  { id: 'exams', label: 'Exámenes', icon: ClipboardCheckIcon },
+]
+
+export function SubjectDetailPage() {
+  const { subjectId } = useParams<{ subjectId: string }>()
+
+  return <SubjectDetail key={subjectId} subjectId={subjectId} />
+}
+
+function SubjectDetail({ subjectId }: { subjectId?: string }) {
+  const { isAuthenticated, isModerator } = useAuth()
+  const [subject, setSubject] = useState<SubjectOverview | null>(null)
+  const [exams, setExams] = useState<ExamSummary[]>([])
+  const [guides, setGuides] = useState<GuideSummary[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('resources')
+
+  useEffect(() => {
+    if (!subjectId) return
+
+    let active = true
+
+    Promise.allSettled([
+      getSubjectOverview(subjectId),
+      getExamsBySubject(subjectId),
+      getGuidesBySubject(subjectId),
+    ])
+      .then(([overviewResult, examsResult, guidesResult]) => {
+        if (!active) return
+
+        if (overviewResult.status === 'fulfilled') {
+          setSubject(overviewResult.value)
+          setError(null)
+        } else {
+          setError('No se pudo cargar la materia solicitada.')
+        }
+
+        if (examsResult.status === 'fulfilled') setExams(examsResult.value)
+        if (guidesResult.status === 'fulfilled') setGuides(guidesResult.value)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [subjectId])
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-4 w-32" />
+        <div className="card space-y-3 p-6">
+          <Skeleton className="h-5 w-24" />
+          <Skeleton className="h-8 w-1/2" />
+          <Skeleton className="h-4 w-1/3" />
+        </div>
+        <ListSkeleton rows={3} />
+      </div>
+    )
+  }
+
+  if (error || !subject) {
+    return (
+      <div className="space-y-4">
+        <Alert variant="error">{error ?? 'No encontramos la materia solicitada.'}</Alert>
+        <Link to="/dashboard" className="btn btn-secondary">
+          ← Volver a las materias
+        </Link>
+      </div>
+    )
+  }
+
+  const totalContents = subject.resourceCount + subject.examCount + subject.guideCount
+
+  return (
+    <div className="space-y-6">
+      <nav className="flex items-center gap-2 text-sm text-slate-400">
+        <Link to="/dashboard" className="hover:text-brand-700">Materias</Link>
+        <span>/</span>
+        <span className="truncate text-slate-600">{subject.name}</span>
+      </nav>
+
+      <header className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-white via-white to-brand-50 p-6 shadow-sm sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-brand-100/60 blur-2xl" />
+        <div className="relative flex flex-wrap items-start justify-between gap-5">
+          <div className="max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge bg-brand-600 text-white">{subject.code}</span>
+              <span className="badge bg-white text-slate-600 ring-1 ring-slate-200">Año {subject.year}</span>
+              {subject.isMine && (
+                <span className="badge bg-emerald-50 text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Cursando
+                </span>
+              )}
+            </div>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{subject.name}</h1>
+            <p className="mt-2 text-sm text-slate-500">
+              {totalContents > 0
+                ? `${subject.resourceCount} apuntes · ${subject.guideCount} guías · ${subject.examCount} exámenes`
+                : 'Todavía no hay contenido publicado para esta materia.'}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/subjects/${subject.id}/practice/quick`} className="btn btn-primary btn-sm">
+              Práctica rápida
+            </Link>
+            <Link to={`/subjects/${subject.id}/practice/mixed`} className="btn btn-secondary btn-sm">
+              Práctica mixta
+            </Link>
+          </div>
+        </div>
+
+        {isAuthenticated && (
+          <div className="relative mt-6 grid max-w-xl grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { label: 'Apuntes', value: subject.resourceCount },
+              { label: 'Guías', value: subject.guideCount },
+              { label: 'Completadas', value: subject.myCompletedGuides },
+              { label: 'Exámenes', value: subject.myExamAttempts },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-white/80 bg-white/80 px-3 py-2 text-center">
+                <p className="text-lg font-bold text-slate-900">{item.value}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+        {tabs.map((item) => {
+          const Icon = item.icon
+          const count =
+            item.id === 'resources'
+              ? subject.resourceCount
+              : item.id === 'guides'
+                ? subject.guideCount
+                : subject.examCount
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
+                tab === item.id
+                  ? 'bg-emerald-600 text-white shadow-sm'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {item.label}
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  tab === item.id ? 'bg-white/20' : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="animate-fade-in">
+        {tab === 'resources' && <ResourcesTab units={subject.units} isAuthenticated={isAuthenticated} />}
+        {tab === 'guides' && (
+          <GuidesTab
+            guides={guides}
+            isAuthenticated={isAuthenticated}
+            isModerator={isModerator}
+          />
+        )}
+        {tab === 'exams' && (
+          <ExamsTab subjectId={subject.id} exams={exams} isAuthenticated={isAuthenticated} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+function ResourcesTab({
+  units,
+  isAuthenticated,
+}: {
+  units: SubjectUnitOverview[]
+  isAuthenticated: boolean
+}) {
+  if (units.length === 0) {
+    return (
+      <EmptyState
+        icon={<BookOpenIcon className="h-7 w-7" />}
+        title="Sin unidades cargadas"
+        description="La materia todavía no tiene unidades definidas."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {!isAuthenticated && (
+        <Alert variant="info">Ingresá para compartir apuntes y guardar tu progreso.</Alert>
+      )}
+      <div className="space-y-3">
+        {units.map((unit) => (
+          <UnitCard key={unit.id} unit={unit} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-4">
+        <div>
+          <p className="text-sm font-semibold text-slate-800">¿Tenés material de esta materia?</p>
+          <p className="text-xs text-slate-500">Compartilo y ganá 10 puntos de reputación al aprobarse.</p>
+        </div>
+        <Link to="/resources/new" className="btn btn-secondary btn-sm">
+          Compartir apunte
+        </Link>
+      </div>
+    </div>
+  )
+}
+
+function UnitCard({ unit }: { unit: SubjectUnitOverview }) {
+  const [open, setOpen] = useState(false)
+  const [resources, setResources] = useState<Resource[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!open || loaded) return
+
+    let active = true
+    getApprovedResourcesByUnit(unit.id)
+      .then((data) => {
+        if (active) setResources(data)
+      })
+      .catch(() => {
+        if (active) setError('No se pudieron cargar los apuntes de esta unidad.')
+      })
+      .finally(() => {
+        if (active) {
+          setLoaded(true)
+          setLoading(false)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [open, loaded, unit.id])
+
+  const handleToggle = () => {
+    const next = !open
+    setOpen(next)
+    if (next && !loaded) setLoading(true)
+  }
+
+  return (
+    <article className="card overflow-hidden">
+      <button
+        type="button"
+        onClick={handleToggle}
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50"
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">
+            {unit.unitNumber}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate font-medium text-slate-800">{unit.title}</span>
+            <span className="block text-xs text-slate-400">
+              {unit.resourceCount} {unit.resourceCount === 1 ? 'apunte disponible' : 'apuntes disponibles'}
+            </span>
+          </span>
+        </span>
+        <span className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}>⌄</span>
+      </button>
+
+      {open && (
+        <div className="border-t border-slate-100 px-5 py-4">
+          {loading && <ListSkeleton rows={2} />}
+          {error && <Alert variant="error">{error}</Alert>}
+
+          {!loading && !error && resources.length === 0 && (
+            <p className="text-sm text-slate-500">Todavía no hay apuntes aprobados para esta unidad.</p>
+          )}
+
+          {!loading && !error && resources.length > 0 && (
+            <ul className="space-y-2">
+              {resources.map((resource) => (
+                <li key={resource.id}>
+                  <a
+                    href={resource.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-medium text-slate-800">{resource.title}</span>
+                      <span className="text-xs text-slate-400">
+                        {resourceTypeLabels[resource.resourceType]} · {formatDate(resource.createdAt)}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-sm font-semibold text-brand-600">Abrir ↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
+function GuidesTab({
+  guides,
+  isAuthenticated,
+  isModerator,
+}: {
+  guides: GuideSummary[]
+  isAuthenticated: boolean
+  isModerator: boolean
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">Guías interactivas con lectura y preguntas de autoevaluación.</p>
+        {isAuthenticated && (
+          <Link to="/guides/import" className="btn btn-secondary btn-sm">
+            + Importar guía
+          </Link>
+        )}
+      </div>
+
+      {guides.length === 0 ? (
+        <EmptyState
+          icon={<BookOpenIcon className="h-7 w-7" />}
+          title="Todavía no hay guías para esta materia"
+          description={
+            isAuthenticated
+              ? 'Importá una guía desde su JSON y sumá material para toda la comunidad.'
+              : 'Ingresá para importar la primera guía de esta materia.'
+          }
+          action={
+            <Link to={isAuthenticated ? '/guides/import' : '/login'} className="btn btn-primary btn-sm">
+              {isAuthenticated ? 'Importar guía' : 'Ingresar'}
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {guides.map((guide) => (
+            <article key={guide.id} className="card flex flex-col p-5">
+              <div className="flex items-start justify-between gap-2">
+                <span className="badge bg-emerald-50 text-emerald-700">Guía de estudio</span>
+                {isModerator && (
+                  <Link to={`/guides/${guide.id}/edit`} className="text-xs font-semibold text-slate-500 hover:text-brand-700">
+                    Editar
+                  </Link>
+                )}
+              </div>
+              <h3 className="mt-2 font-semibold text-slate-900">{guide.title}</h3>
+              {guide.description && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{guide.description}</p>}
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
+                <span>{guide.topicCount} temas</span>
+                <span>·</span>
+                <span>{guide.questionCount} preguntas</span>
+                <span>·</span>
+                <span>{formatDate(guide.updatedAt ?? guide.createdAt)}</span>
+              </div>
+              <Link to={`/guides/${guide.id}`} className="btn btn-primary btn-sm mt-4 self-start">
+                Estudiar guía →
+              </Link>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {!isAuthenticated && guides.length > 0 && (
+        <Alert variant="info">Ingresá para guardar tu progreso al completar una guía.</Alert>
+      )}
+    </div>
+  )
+}
+
+function ExamsTab({
+  subjectId,
+  exams,
+  isAuthenticated,
+}: {
+  subjectId: string
+  exams: ExamSummary[]
+  isAuthenticated: boolean
+}) {
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-500">
+          Corregí tus respuestas al instante y guardá el resultado para seguir tu evolución.
+        </p>
+        {isAuthenticated && (
+          <Link to="/exams/import" className="btn btn-secondary btn-sm">
+            + Importar examen
+          </Link>
+        )}
+      </div>
+
+      {exams.length === 0 ? (
+        <EmptyState
+          icon={<ClipboardCheckIcon className="h-7 w-7" />}
+          title="Todavía no hay exámenes para esta materia"
+          description={
+            isAuthenticated
+              ? 'Importá un parcial o final desde su JSON para que puedas practicarlo.'
+              : 'Ingresá para importar el primer examen de esta materia.'
+          }
+          action={
+            <Link to={isAuthenticated ? '/exams/import' : '/login'} className="btn btn-primary btn-sm">
+              {isAuthenticated ? 'Importar examen' : 'Ingresar'}
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Link
+              to={`/subjects/${subjectId}/practice/quick`}
+              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                <BoltIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold text-slate-900 group-hover:text-emerald-700">Práctica rápida</p>
+                <p className="text-xs text-slate-500">Una selección corta de ítems</p>
+              </div>
+            </Link>
+            <Link
+              to={`/subjects/${subjectId}/practice/mixed`}
+              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+                <ShuffleIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <p className="font-semibold text-slate-900 group-hover:text-emerald-700">Práctica mixta</p>
+                <p className="text-xs text-slate-500">Mezcla ítems de varios exámenes</p>
+              </div>
+            </Link>
+          </div>
+
+          <div className="space-y-2">
+            {exams.map((exam) => (
+              <div key={exam.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-slate-800">{exam.title}</p>
+                  <p className="text-xs text-slate-400">
+                    {examTypeLabels[exam.examType]}
+                    {exam.model > 0 ? ` · Modelo ${exam.model}` : ''} · {exam.itemCount} ítems ·{' '}
+                    {formatDate(exam.createdAt)}
+                  </p>
+                </div>
+                <Link to={`/exams/${exam.id}`} className="btn btn-secondary btn-sm shrink-0">
+                  Rendir
+                </Link>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
