@@ -12,20 +12,28 @@ namespace UnlamStudy.Application.Tests.Services;
 public class ResourceServiceTests
 {
     private readonly Mock<IResourceRepository> _resources = new();
+    private readonly Mock<ISubjectRepository> _subjects = new();
     private readonly Mock<IUserRepository> _users = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
     private ResourceService CreateSut() =>
-        new(_resources.Object, _users.Object, _unitOfWork.Object);
+        new(_resources.Object, _subjects.Object, _users.Object, _unitOfWork.Object);
 
     private static Resource BuildResource(Guid unitId, Guid uploaderId) =>
         new(Guid.NewGuid(), unitId, "Resumen", "https://drive.google.com/x", ResourceType.Drive, uploaderId);
+
+    private void SetupUnit(Guid unitId)
+    {
+        _subjects.Setup(r => r.GetUnitAsync(unitId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Unit(unitId, Guid.NewGuid(), 1, "Unidad"));
+    }
 
     [Fact]
     public async Task CreateResourceAsync_ShouldPersistAsPendingAndReturnDto()
     {
         var unitId = Guid.NewGuid();
         var userId = Guid.NewGuid();
+        SetupUnit(unitId);
         _resources.Setup(r => r.GetByUnitAsync(unitId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Resource>());
         var sut = CreateSut();
@@ -48,6 +56,7 @@ public class ResourceServiceTests
     public async Task CreateResourceAsync_WithInvalidData_ShouldThrowAndNotPersist()
     {
         var unitId = Guid.NewGuid();
+        SetupUnit(unitId);
         _resources.Setup(r => r.GetByUnitAsync(unitId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Resource>());
         var sut = CreateSut();
@@ -57,6 +66,22 @@ public class ResourceServiceTests
             Guid.NewGuid());
 
         await act.Should().ThrowAsync<DomainException>();
+        _resources.Verify(r => r.AddAsync(It.IsAny<Resource>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateResourceAsync_WhenUnitDoesNotExist_ShouldThrow()
+    {
+        var unitId = Guid.NewGuid();
+        _subjects.Setup(r => r.GetUnitAsync(unitId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Unit?)null);
+        var sut = CreateSut();
+
+        var act = async () => await sut.CreateResourceAsync(
+            new CreateResourceDto(unitId, "Apunte", "https://drive.google.com/abc", ResourceType.Summary),
+            Guid.NewGuid());
+
+        await act.Should().ThrowAsync<DomainException>().WithMessage("*unidad*");
         _resources.Verify(r => r.AddAsync(It.IsAny<Resource>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 

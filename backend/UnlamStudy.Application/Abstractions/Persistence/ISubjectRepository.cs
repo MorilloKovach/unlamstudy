@@ -17,6 +17,9 @@ public interface ISubjectRepository
 
     Task<int> CountUnitsAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Busca una unidad por Id para validar que exista antes de crear contenido.</summary>
+    Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken cancellationToken = default);
+
     Task AddRangeAsync(IEnumerable<Subject> subjects, CancellationToken cancellationToken = default);
 
     /// <summary>Registra una unidad nueva de una materia ya persistida para que se inserte al guardar.</summary>

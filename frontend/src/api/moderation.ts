@@ -1,4 +1,4 @@
-import type { ExamSummary, GuideSummary, Resource } from '../types/api'
+import type { ExamSummary, GuideSummary, NoteEditProposal, Resource } from '../types/api'
 import { apiRequest } from './client'
 
 export function getPendingResources(): Promise<Resource[]> {
@@ -18,6 +18,27 @@ export function rejectResource(resourceId: string, reason: string | null): Promi
     body: { reason },
     auth: true,
   })
+}
+
+export function getPendingNoteProposals(): Promise<NoteEditProposal[]> {
+  return apiRequest<NoteEditProposal[]>('/api/moderation/pending-note-proposals', { auth: true })
+}
+
+export function approveNoteProposal(proposalId: string): Promise<NoteEditProposal> {
+  return apiRequest<NoteEditProposal>(
+    `/api/moderation/note-proposals/${proposalId}/approve`,
+    { method: 'PATCH', auth: true },
+  )
+}
+
+export function rejectNoteProposal(
+  proposalId: string,
+  reason: string | null,
+): Promise<NoteEditProposal> {
+  return apiRequest<NoteEditProposal>(
+    `/api/moderation/note-proposals/${proposalId}/reject`,
+    { method: 'PATCH', body: { reason }, auth: true },
+  )
 }
 
 export function getPendingExams(): Promise<ExamSummary[]> {

@@ -23,6 +23,8 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     public DbSet<Resource> Resources => Set<Resource>();
 
+    public DbSet<NoteEditProposal> NoteEditProposals => Set<NoteEditProposal>();
+
     public DbSet<Exam> Exams => Set<Exam>();
 
     public DbSet<StudyGuide> StudyGuides => Set<StudyGuide>();

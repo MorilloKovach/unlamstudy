@@ -17,8 +17,10 @@ public class ResourceConfiguration : IEntityTypeConfiguration<Resource>
             .HasMaxLength(200);
 
         builder.Property(resource => resource.Url)
-            .IsRequired()
             .HasMaxLength(1000);
+
+        builder.Property(resource => resource.Content)
+            .HasMaxLength(30_000);
 
         builder.Property(resource => resource.ResourceType)
             .IsRequired()
@@ -32,6 +34,13 @@ public class ResourceConfiguration : IEntityTypeConfiguration<Resource>
 
         builder.Property(resource => resource.CreatedAt)
             .IsRequired();
+
+        // Token de concurrencia: evita que dos aprobaciones simultáneas pisen
+        // silenciosamente la misma versión del apunte.
+        builder.Property(resource => resource.Version)
+            .IsRequired()
+            .HasDefaultValue(1)
+            .IsConcurrencyToken();
 
         builder.Property(resource => resource.ReviewNote)
             .HasMaxLength(500);
@@ -48,5 +57,10 @@ public class ResourceConfiguration : IEntityTypeConfiguration<Resource>
             .WithMany()
             .HasForeignKey(resource => resource.UploadedById)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(resource => resource.LastEditorId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

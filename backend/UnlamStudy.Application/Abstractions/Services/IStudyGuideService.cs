@@ -6,13 +6,12 @@ namespace UnlamStudy.Application.Abstractions.Services;
 public interface IStudyGuideService
 {
     /// <summary>
-    /// Importa una guía desde su JSON. Si <paramref name="autoApprove"/> es verdadero
-    /// (moderadores y administradores) queda publicada directamente; si no, queda pendiente.
+    /// Importa una guía desde su JSON. Toda guía subida por un usuario queda pendiente
+    /// hasta que otro moderador o administrador la apruebe.
     /// </summary>
     Task<StudyGuideSummaryDto> ImportAsync(
         CreateStudyGuideDto request,
         Guid uploadedById,
-        bool autoApprove = false,
         CancellationToken cancellationToken = default);
 
     /// <summary>Reemplaza el contenido de una guía existente a partir de su JSON editado.</summary>
@@ -30,7 +29,11 @@ public interface IStudyGuideService
     /// <summary>Devuelve la forma canónica del JSON de la guía para editarla.</summary>
     Task<StudyGuideSourceDto> GetSourceAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<StudyGuideSummaryDto> ApproveAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <summary>Aprueba una guía pendiente; el revisor no puede ser su propio autor.</summary>
+    Task<StudyGuideSummaryDto> ApproveAsync(
+        Guid id,
+        Guid reviewerId,
+        CancellationToken cancellationToken = default);
 
     Task<StudyGuideSummaryDto> RejectAsync(Guid id, CancellationToken cancellationToken = default);
 

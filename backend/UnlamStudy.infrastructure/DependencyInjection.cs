@@ -37,7 +37,9 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(jwtSettings.Key) || jwtSettings.Key.Length < 32)
         {
             throw new InvalidOperationException(
-                "La configuración 'Jwt:Key' debe tener al menos 32 caracteres.");
+                "Falta configurar 'Jwt:Key' con al menos 32 caracteres. En desarrollo usá " +
+                "'dotnet user-secrets set \"Jwt:Key\" \"<valor-aleatorio>\" --project UnlamStudy.Api'; " +
+                "en producción, la variable de entorno 'Jwt__Key'.");
         }
 
         if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience))
@@ -51,6 +53,13 @@ public static class DependencyInjection
         var otpSettings = configuration.GetSection(OtpSettings.SectionName).Get<OtpSettings>()
             ?? new OtpSettings();
         otpSettings.Validate();
+
+        if (string.Equals(jwtSettings.Key, otpSettings.HmacKey, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                "'Jwt:Key' y 'Otp:HmacKey' deben ser claves distintas.");
+        }
+
         services.AddSingleton(otpSettings);
 
         var emailSettings = configuration.GetSection(EmailSettings.SectionName).Get<EmailSettings>()
@@ -64,6 +73,7 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISubjectRepository, SubjectRepository>();
         services.AddScoped<IResourceRepository, ResourceRepository>();
+        services.AddScoped<INoteEditProposalRepository, NoteEditProposalRepository>();
         services.AddScoped<IExamRepository, ExamRepository>();
         services.AddScoped<IStudyGuideRepository, StudyGuideRepository>();
         services.AddScoped<IUserSubjectRepository, UserSubjectRepository>();

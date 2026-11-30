@@ -24,6 +24,7 @@ using UnlamStudy.Application.Seed;
 using UnlamStudy.Application.Settings;
 using UnlamStudy.Domain.Entities;
 using UnlamStudy.Domain.Enums;
+using UnlamStudy.Domain.Guides;
 using UnlamStudy.Infrastructure;
 using UnlamStudy.Infrastructure.Persistence;
 using UnlamStudy.Infrastructure.Security;
@@ -155,6 +156,21 @@ builder.Services.AddRateLimiter(options =>
             {
                 PermitLimit = 20,
                 Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+
+    // Aportes colaborativos: 5 apuntes/propuestas por usuario cada 15 minutos.
+    // El tope diario adicional se valida en NoteService contra la base de datos.
+    options.AddPolicy("contributions", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.User.FindFirst(JwtTokenGenerator.UserIdClaim)?.Value
+                ?? httpContext.Connection.RemoteIpAddress?.ToString()
+                ?? "anonymous",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
                 QueueLimit = 0,
                 AutoReplenishment = true
             }));
@@ -463,10 +479,11 @@ static async Task SeedIntroProjectsGuideAsync(IServiceProvider services, string?
         return;
     }
 
-    var guide = await guideService.ImportAsync(
-        new CreateStudyGuideDto(subject.Id, IntroProjectsGuide.JsonDocument),
+    var guide = await AddApprovedSeedGuideAsync(
+        services,
+        subject.Id,
         moderator.Id,
-        autoApprove: true);
+        IntroProjectsGuide.JsonDocument);
 
     logger.LogInformation("Guía de estudio de ejemplo cargada para {Subject}: {Title}", subject.Name, guide.Title);
 }
@@ -500,12 +517,38 @@ static async Task SeedRecentMidtermsGuideAsync(IServiceProvider services, string
         return;
     }
 
-    var guide = await guideService.ImportAsync(
-        new CreateStudyGuideDto(subject.Id, RecentMidtermsGuide.JsonDocument),
+    var guide = await AddApprovedSeedGuideAsync(
+        services,
+        subject.Id,
         moderator.Id,
-        autoApprove: true);
+        RecentMidtermsGuide.JsonDocument);
 
     logger.LogInformation("Guía de parciales recientes cargada para {Subject}: {Title}", subject.Name, guide.Title);
+}
+
+static async Task<StudyGuide> AddApprovedSeedGuideAsync(
+    IServiceProvider services,
+    Guid subjectId,
+    Guid uploaderId,
+    string json)
+{
+    var imported = GuideJson.Parse(json);
+    var title = string.IsNullOrWhiteSpace(imported.Title) ? "Guía sin título" : imported.Title;
+    var guide = new StudyGuide(
+        Guid.NewGuid(),
+        subjectId,
+        title,
+        imported.Description,
+        imported.Document,
+        uploaderId);
+    guide.Approve();
+
+    var repository = services.GetRequiredService<IStudyGuideRepository>();
+    var unitOfWork = services.GetRequiredService<IUnitOfWork>();
+    await repository.AddAsync(guide);
+    await unitOfWork.SaveChangesAsync();
+
+    return guide;
 }
 
 static async Task SeedRecentMidtermsExamsAsync(IServiceProvider services, string? moderatorEmail, ILogger logger)

@@ -1,8 +1,10 @@
 export type UserRole = 'Student' | 'Moderator' | 'Admin'
 
-export type ResourceType = 'Drive' | 'PdfLink' | 'Video' | 'Summary'
+export type ResourceType = 'Drive' | 'PdfLink' | 'Video' | 'Summary' | 'Note'
 
 export type ResourceStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export type NoteProposalStatus = 'Pending' | 'Approved' | 'Rejected'
 
 export interface AuthUser {
   userId: string
@@ -65,11 +67,18 @@ export interface Resource {
   id: string
   unitId: string
   title: string
-  url: string
+  /** Enlace externo. Es null en los apuntes Markdown. */
+  url: string | null
   resourceType: ResourceType
   status: ResourceStatus
   uploadedById: string
   createdAt: string
+  /** Contenido Markdown crudo. Es null en los recursos que son enlaces. */
+  content?: string | null
+  /** Versión del contenido aprobado. */
+  version?: number
+  updatedAt?: string | null
+  lastEditorId?: string | null
   reviewedAt?: string | null
   reviewNote?: string | null
 }
@@ -79,6 +88,43 @@ export interface CreateResourceRequest {
   title: string
   url: string
   resourceType: ResourceType
+}
+
+export interface CreateNoteRequest {
+  unitId: string
+  title: string
+  content: string
+}
+
+export interface CreateNoteEditProposalRequest {
+  title: string
+  content: string
+  changeSummary: string | null
+}
+
+export interface NoteEditProposal {
+  id: string
+  resourceId: string
+  unitId: string
+  subjectId: string
+  subjectName: string
+  unitNumber: number
+  unitTitle: string
+  currentTitle: string
+  currentContent: string
+  currentVersion: number
+  proposedTitle: string
+  proposedContent: string
+  changeSummary: string | null
+  authorId: string
+  authorName: string
+  createdAt: string
+  baseVersion: number
+  isStale: boolean
+  status: NoteProposalStatus
+  reviewedById?: string | null
+  reviewedAt?: string | null
+  reviewNote?: string | null
 }
 
 export type ExamType = 'Parcial1' | 'Parcial2' | 'Recuperatorio' | 'Final' | 'Practica'

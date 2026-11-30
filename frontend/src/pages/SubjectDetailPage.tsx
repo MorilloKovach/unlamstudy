@@ -7,12 +7,15 @@ import { getGuidesBySubject } from '../api/guides'
 import { getApprovedResourcesByUnit } from '../api/resources'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
+import { MarkdownView } from '../components/markdown/MarkdownView'
 import { EmptyState, ListSkeleton, Skeleton } from '../components/ui/Feedback'
 import {
   BoltIcon,
   BookOpenIcon,
   ClipboardCheckIcon,
   FileTextIcon,
+  PencilIcon,
+  PlusIcon,
   ShuffleIcon,
 } from '../components/ui/Icons'
 import { examTypeLabels, formatDate, resourceTypeLabels } from '../lib/format'
@@ -238,27 +241,36 @@ function ResourcesTab({
   return (
     <div className="space-y-3">
       {!isAuthenticated && (
-        <Alert variant="info">Ingresá para compartir apuntes y guardar tu progreso.</Alert>
+        <Alert variant="info">Ingresá para proponer mejoras y compartir tus propios apuntes.</Alert>
       )}
       <div className="space-y-3">
         {units.map((unit) => (
-          <UnitCard key={unit.id} unit={unit} />
+          <UnitCard key={unit.id} unit={unit} isAuthenticated={isAuthenticated} />
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-4">
         <div>
           <p className="text-sm font-semibold text-slate-800">¿Tenés material de esta materia?</p>
-          <p className="text-xs text-slate-500">Compartilo y ganá 10 puntos de reputación al aprobarse.</p>
+          <p className="text-xs text-slate-500">
+            Escribí un apunte Markdown y ganá 10 puntos de reputación al aprobarse.
+          </p>
         </div>
         <Link to="/resources/new" className="btn btn-secondary btn-sm">
-          Compartir apunte
+          <PlusIcon className="h-4 w-4" />
+          Escribir apunte
         </Link>
       </div>
     </div>
   )
 }
 
-function UnitCard({ unit }: { unit: SubjectUnitOverview }) {
+function UnitCard({
+  unit,
+  isAuthenticated,
+}: {
+  unit: SubjectUnitOverview
+  isAuthenticated: boolean
+}) {
   const [open, setOpen] = useState(false)
   const [resources, setResources] = useState<Resource[]>([])
   const [loaded, setLoaded] = useState(false)
@@ -294,6 +306,11 @@ function UnitCard({ unit }: { unit: SubjectUnitOverview }) {
     if (next && !loaded) setLoading(true)
   }
 
+  const notes = resources.filter(
+    (resource) => resource.resourceType === 'Note' && Boolean(resource.content),
+  )
+  const links = resources.filter((resource) => resource.resourceType !== 'Note' && resource.url)
+
   return (
     <article className="card overflow-hidden">
       <button
@@ -316,35 +333,101 @@ function UnitCard({ unit }: { unit: SubjectUnitOverview }) {
       </button>
 
       {open && (
-        <div className="border-t border-slate-100 px-5 py-4">
+        <div className="space-y-4 border-t border-slate-100 px-4 py-4 sm:px-5">
           {loading && <ListSkeleton rows={2} />}
           {error && <Alert variant="error">{error}</Alert>}
 
           {!loading && !error && resources.length === 0 && (
-            <p className="text-sm text-slate-500">Todavía no hay apuntes aprobados para esta unidad.</p>
+            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center">
+              <p className="text-sm text-slate-500">
+                Todavía no hay apuntes aprobados para esta unidad.
+              </p>
+              {isAuthenticated && (
+                <Link
+                  to={`/resources/new?unitId=${unit.id}`}
+                  className="btn btn-primary btn-sm mt-3"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  Escribir el primero
+                </Link>
+              )}
+            </div>
           )}
 
-          {!loading && !error && resources.length > 0 && (
-            <ul className="space-y-2">
-              {resources.map((resource) => (
-                <li key={resource.id}>
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-slate-800">{resource.title}</span>
-                      <span className="text-xs text-slate-400">
-                        {resourceTypeLabels[resource.resourceType]} · {formatDate(resource.createdAt)}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-sm font-semibold text-brand-600">Abrir ↗</span>
-                  </a>
-                </li>
+          {!loading && !error && notes.length > 0 && (
+            <div className="space-y-4">
+              {notes.map((note) => (
+                <article key={note.id} className="rounded-2xl border border-slate-200 bg-white">
+                  <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="badge bg-emerald-50 text-emerald-700">Apunte</span>
+                        <span className="text-[11px] font-medium text-slate-400">
+                          Versión {note.version ?? 1}
+                        </span>
+                      </div>
+                      <h3 className="mt-1 text-base font-semibold text-slate-900">{note.title}</h3>
+                      <p className="text-xs text-slate-400">
+                        Actualizado el {formatDate(note.updatedAt ?? note.createdAt)}
+                      </p>
+                    </div>
+                    {isAuthenticated && (
+                      <Link
+                        to={`/notes/${note.id}/propose`}
+                        className="btn btn-secondary btn-sm shrink-0"
+                      >
+                        <PencilIcon className="h-3.5 w-3.5" />
+                        Proponer mejora
+                      </Link>
+                    )}
+                  </header>
+                  <div className="px-4 py-4 sm:px-5">
+                    <MarkdownView content={note.content ?? ''} />
+                  </div>
+                </article>
               ))}
-            </ul>
+            </div>
+          )}
+
+          {!loading && !error && links.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Enlaces externos
+              </p>
+              <ul className="space-y-2">
+                {links.map((resource) => (
+                  <li key={resource.id}>
+                    <a
+                      href={resource.url ?? '#'}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                    >
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium text-slate-800">
+                          {resource.title}
+                        </span>
+                        <span className="text-xs text-slate-400">
+                          {resourceTypeLabels[resource.resourceType]} ·{' '}
+                          {formatDate(resource.createdAt)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold text-brand-600">Abrir ↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!loading && !error && isAuthenticated && resources.length > 0 && (
+            <Link
+              to={`/resources/new?unitId=${unit.id}`}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+            >
+              <PlusIcon className="h-4 w-4" />
+              Escribir otro apunte para esta unidad
+            </Link>
           )}
         </div>
       )}

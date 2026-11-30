@@ -1,10 +1,12 @@
 using UnlamStudy.Domain.Enums;
 using UnlamStudy.Domain.Exceptions;
+using UnlamStudy.Domain.Notes;
 
 namespace UnlamStudy.Domain.Entities;
 
 /// <summary>
 /// Recurso de estudio compartido por un alumno, sujeto a moderación.
+/// Puede ser un enlace externo (compatibilidad) o un apunte Markdown colaborativo.
 /// </summary>
 public class Resource
 {
@@ -14,7 +16,11 @@ public class Resource
 
     public string Title { get; private set; } = string.Empty;
 
-    public string Url { get; private set; } = string.Empty;
+    /// <summary>Enlace externo. Es null en los apuntes Markdown.</summary>
+    public string? Url { get; private set; }
+
+    /// <summary>Contenido Markdown crudo. Es null en los recursos que son enlaces.</summary>
+    public string? Content { get; private set; }
 
     public ResourceType ResourceType { get; private set; }
 
@@ -23,6 +29,15 @@ public class Resource
     public ResourceStatus Status { get; private set; }
 
     public DateTime CreatedAt { get; private set; }
+
+    /// <summary>Versión del contenido. Se incrementa al aprobar una propuesta de edición.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Última actualización del contenido (no del estado de moderación).</summary>
+    public DateTime? UpdatedAt { get; private set; }
+
+    /// <summary>Autor de la última edición aprobada.</summary>
+    public Guid? LastEditorId { get; private set; }
 
     /// <summary>Motivo indicado por el moderador al rechazar el aporte.</summary>
     public string? ReviewNote { get; private set; }
@@ -34,6 +49,7 @@ public class Resource
     {
     }
 
+    /// <summary>Crea un recurso que apunta a un enlace externo (flujo heredado).</summary>
     public Resource(
         Guid id,
         Guid unitId,
@@ -56,6 +72,11 @@ public class Resource
         if (string.IsNullOrWhiteSpace(title))
         {
             throw new DomainException("El título del recurso es obligatorio.");
+        }
+
+        if (resourceType == ResourceType.Note)
+        {
+            throw new DomainException("Los apuntes Markdown deben crearse con CreateNote.");
         }
 
         if (string.IsNullOrWhiteSpace(url))
@@ -85,10 +106,83 @@ public class Resource
         UnitId = unitId;
         Title = title.Trim();
         Url = trimmedUrl;
+        Content = null;
         ResourceType = resourceType;
         UploadedById = uploadedById;
         Status = ResourceStatus.Pending;
         CreatedAt = createdAt ?? DateTime.UtcNow;
+        Version = 1;
+    }
+
+    /// <summary>Crea un apunte colaborativo en Markdown, pendiente de moderación.</summary>
+    public static Resource CreateNote(
+        Guid id,
+        Guid unitId,
+        string title,
+        string content,
+        Guid uploadedById,
+        DateTime? createdAt = null)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new DomainException("El Id del recurso no puede ser un Guid vacío.");
+        }
+
+        if (unitId == Guid.Empty)
+        {
+            throw new DomainException("El recurso debe pertenecer a una unidad.");
+        }
+
+        if (uploadedById == Guid.Empty)
+        {
+            throw new DomainException("El recurso debe indicar el usuario que lo subió.");
+        }
+
+        return new Resource
+        {
+            Id = id,
+            UnitId = unitId,
+            Title = MarkdownContentValidator.ValidateTitle(title),
+            Url = null,
+            Content = MarkdownContentValidator.ValidateContent(content),
+            ResourceType = ResourceType.Note,
+            UploadedById = uploadedById,
+            Status = ResourceStatus.Pending,
+            CreatedAt = createdAt ?? DateTime.UtcNow,
+            Version = 1
+        };
+    }
+
+    /// <summary>
+    /// Aplica una edición aprobada al apunte. Solo está permitido sobre apuntes
+    /// Markdown ya aprobados y la validación de versión se hace antes, en el servicio.
+    /// </summary>
+    public void ApplyEdit(
+        string title,
+        string content,
+        Guid editorId,
+        DateTime? updatedAt = null)
+    {
+        if (ResourceType != ResourceType.Note)
+        {
+            throw new DomainException("Solo los apuntes Markdown pueden recibir propuestas de edición.");
+        }
+
+        if (Status != ResourceStatus.Approved)
+        {
+            throw new DomainException("Solo se puede editar un apunte aprobado.");
+        }
+
+        if (editorId == Guid.Empty)
+        {
+            throw new DomainException("La edición debe indicar su autor.");
+        }
+
+        Title = MarkdownContentValidator.ValidateTitle(title);
+        Content = MarkdownContentValidator.ValidateContent(content);
+        LastEditorId = editorId;
+        UpdatedAt = updatedAt ?? DateTime.UtcNow;
+        Version++;
     }
 
     /// <summary>
@@ -123,4 +217,6 @@ public class Resource
     }
 
     public bool IsApproved => Status == ResourceStatus.Approved;
+
+    public bool IsNote => ResourceType == ResourceType.Note;
 }

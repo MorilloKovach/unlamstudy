@@ -43,6 +43,9 @@ const NotFoundPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('./pages/ProfilePage').then((module) => ({ default: module.ProfilePage })),
 )
+const ProposeNoteEditPage = lazy(() =>
+  import('./pages/ProposeNoteEditPage').then((module) => ({ default: module.ProposeNoteEditPage })),
+)
 const RankingPage = lazy(() =>
   import('./pages/RankingPage').then((module) => ({ default: module.RankingPage })),
 )
@@ -81,6 +84,7 @@ function App() {
                 <Route element={<ProtectedRoute />}>
                   <Route path="/perfil" element={<ProfilePage />} />
                   <Route path="/resources/new" element={<SubmitResourcePage />} />
+                  <Route path="/notes/:noteId/propose" element={<ProposeNoteEditPage />} />
                   <Route path="/exams/import" element={<ExamImportPage />} />
                   <Route path="/guides/import" element={<GuideImportPage />} />
                 </Route>

@@ -5,6 +5,7 @@ export const resourceTypeLabels: Record<ResourceType, string> = {
   PdfLink: 'PDF',
   Video: 'Video',
   Summary: 'Resumen',
+  Note: 'Apunte',
 }
 
 export const resourceStatusLabels: Record<ResourceStatus, string> = {

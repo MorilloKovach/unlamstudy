@@ -20,6 +20,12 @@ public interface IResourceRepository
 
     Task<int> CountByStatusAsync(ResourceStatus status, CancellationToken cancellationToken = default);
 
+    /// <summary>Aportes creados por un usuario desde una fecha (para límites diarios).</summary>
+    Task<int> CountCreatedSinceAsync(
+        Guid uploadedById,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(Resource resource, CancellationToken cancellationToken = default);
 
     void Update(Resource resource);

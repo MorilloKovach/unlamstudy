@@ -1,4 +1,8 @@
+using System.Reflection;
+using System.Security.Claims;
 using FluentAssertions;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 using UnlamStudy.Api.Controllers;
@@ -7,17 +11,44 @@ using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
 using UnlamStudy.Application.Dtos.Resources;
 using UnlamStudy.Domain.Enums;
+using UnlamStudy.Infrastructure.Security;
 
 namespace UnlamStudy.Api.Tests.Controllers;
 
 public class ModerationControllerTests
 {
     private readonly Mock<IResourceService> _resourceService = new();
+    private readonly Mock<INoteService> _noteService = new();
     private readonly Mock<IExamService> _examService = new();
     private readonly Mock<IStudyGuideService> _guideService = new();
 
-    private ModerationController CreateSut() =>
-        new(_resourceService.Object, _examService.Object, _guideService.Object);
+    private ModerationController CreateSut(Guid? reviewerId = null)
+    {
+        var controller = new ModerationController(
+            _resourceService.Object,
+            _noteService.Object,
+            _examService.Object,
+            _guideService.Object);
+
+        if (reviewerId is not null)
+        {
+            var identity = new ClaimsIdentity(
+                new[] { new Claim(JwtTokenGenerator.UserIdClaim, reviewerId.Value.ToString()) },
+                "Test");
+            controller.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+            };
+        }
+
+        return controller;
+    }
+
+    private static NoteEditProposalDto BuildProposal(NoteProposalStatus status) => new(
+        Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "Álgebra", 1, "Unidad 1",
+        "Título actual", "Contenido actual", 1, "Título propuesto",
+        "Contenido propuesto con suficiente texto para validar la propuesta.",
+        "Mejora", Guid.NewGuid(), "Juan", DateTime.UtcNow, 1, false, status);
 
     private static ResourceDto BuildResource(ResourceStatus status) => new(
         Guid.NewGuid(), Guid.NewGuid(), "Apunte", "https://x.com",
@@ -73,6 +104,70 @@ public class ModerationControllerTests
         var controller = CreateSut();
 
         var result = await controller.Reject(resourceId, null, CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(rejected);
+    }
+
+    [Fact]
+    public void Controller_ShouldRequireModeratorOrAdminRole()
+    {
+        var authorize = typeof(ModerationController).GetCustomAttribute<AuthorizeAttribute>();
+
+        authorize.Should().NotBeNull();
+        authorize!.Roles.Should().Contain("Moderator").And.Contain("Admin");
+    }
+
+    [Fact]
+    public async Task GetPendingNoteProposals_ShouldReturnOk()
+    {
+        var pending = new List<NoteEditProposalDto> { BuildProposal(NoteProposalStatus.Pending) };
+        _noteService
+            .Setup(service => service.GetPendingProposalsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pending);
+        var controller = CreateSut();
+
+        var result = await controller.GetPendingNoteProposals(CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(pending);
+    }
+
+    [Fact]
+    public async Task ApproveNoteProposal_ShouldUseReviewerFromClaimsAndReturnOk()
+    {
+        var reviewerId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var approved = BuildProposal(NoteProposalStatus.Approved);
+        _noteService
+            .Setup(service => service.ApproveProposalAsync(proposalId, reviewerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(approved);
+        var controller = CreateSut(reviewerId);
+
+        var result = await controller.ApproveNoteProposal(proposalId, CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(approved);
+        _noteService.Verify(
+            service => service.ApproveProposalAsync(proposalId, reviewerId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task RejectNoteProposal_ShouldUseReviewerFromClaimsAndReturnOk()
+    {
+        var reviewerId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var rejected = BuildProposal(NoteProposalStatus.Rejected);
+        _noteService
+            .Setup(service => service.RejectProposalAsync(proposalId, reviewerId, "No corresponde", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rejected);
+        var controller = CreateSut(reviewerId);
+
+        var result = await controller.RejectNoteProposal(
+            proposalId,
+            new UnlamStudy.Application.Dtos.Moderation.RejectItemDto("No corresponde"),
+            CancellationToken.None);
 
         var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().Be(rejected);
@@ -144,11 +239,12 @@ public class ModerationControllerTests
     public async Task ApproveGuide_ShouldReturnOk()
     {
         var guideId = Guid.NewGuid();
+        var reviewerId = Guid.NewGuid();
         var approved = BuildGuide(GuideStatus.Approved);
         _guideService
-            .Setup(service => service.ApproveAsync(guideId, It.IsAny<CancellationToken>()))
+            .Setup(service => service.ApproveAsync(guideId, reviewerId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(approved);
-        var controller = CreateSut();
+        var controller = CreateSut(reviewerId);
 
         var result = await controller.ApproveGuide(guideId, CancellationToken.None);
 

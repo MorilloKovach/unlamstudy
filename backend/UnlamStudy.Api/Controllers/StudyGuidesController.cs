@@ -22,8 +22,8 @@ public class StudyGuidesController : ControllerBase
     }
 
     /// <summary>
-    /// Importa una guía de estudio desde su JSON.
-    /// Los moderadores y administradores la publican directamente; los alumnos quedan pendientes.
+    /// Importa una guía de estudio desde su JSON. Toda guía queda pendiente hasta que
+    /// otro moderador o administrador la apruebe.
     /// </summary>
     [HttpPost]
     [Authorize]
@@ -35,7 +35,7 @@ public class StudyGuidesController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
-        var guide = await _guideService.ImportAsync(request, userId, User.IsModeratorOrAdmin(), cancellationToken);
+        var guide = await _guideService.ImportAsync(request, userId, cancellationToken);
 
         return CreatedAtAction(nameof(GetById), new { id = guide.Id }, guide);
     }

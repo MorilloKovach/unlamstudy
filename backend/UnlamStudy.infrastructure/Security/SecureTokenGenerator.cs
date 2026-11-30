@@ -17,7 +17,7 @@ public class SecureTokenGenerator : ISecureTokenGenerator
         if (string.IsNullOrWhiteSpace(settings.HmacKey) || settings.HmacKey.Length < 32)
         {
             throw new InvalidOperationException(
-                "La configuración 'Otp:HmacKey' debe tener al menos 32 caracteres.");
+                "Falta configurar 'Otp:HmacKey' con al menos 32 caracteres.");
         }
 
         _hmacKey = Encoding.UTF8.GetBytes(settings.HmacKey);

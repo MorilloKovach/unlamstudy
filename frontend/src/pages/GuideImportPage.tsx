@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
-import { Link } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { importGuide } from '../api/guides'
 import { getSubjectsByYear } from '../api/subjects'
 import { Alert } from '../components/Alert'
-import { useAuth } from '../auth/authContext'
 import type { GuideSummary, Subject } from '../types/api'
 
 const INTRO_PROJECTS_SUBJECT_CODE = '03632'
@@ -42,7 +40,6 @@ const exampleJson = `{
 }`
 
 export function GuideImportPage() {
-  const { isModerator } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [subjects, setSubjects] = useState<Subject[]>([])
   const [subjectId, setSubjectId] = useState<string>('')
@@ -122,10 +119,8 @@ export function GuideImportPage() {
         <h1 className="text-2xl font-bold text-slate-900">Importar guía de estudio</h1>
         <p className="mt-1 text-sm text-slate-500">
           Pegá (o subí) el JSON de tu resumen dividido en temas, con sus rondas de Verdadero/Falso y Multiple
-          Choice.{' '}
-          {isModerator
-            ? 'Como moderador, la guía se publica directamente y podés editarla después.'
-            : 'Queda pendiente de aprobación por un moderador antes de publicarse.'}
+          Choice. Todas las guías quedan pendientes hasta que otro moderador o administrador las revise y
+          apruebe; nadie puede aprobar la propia.
         </p>
       </header>
 
@@ -138,14 +133,8 @@ export function GuideImportPage() {
         <div className="mb-4">
           <Alert variant="success">
             ¡Listo! Se importó &quot;{imported.title}&quot; con {imported.topicCount} temas y{' '}
-            {imported.questionCount} preguntas.{' '}
-            {imported.status === 'Approved' ? (
-              <Link to={`/guides/${imported.id}`} className="font-semibold underline">
-                Ver guía
-              </Link>
-            ) : (
-              <>Queda pendiente de aprobación por un moderador.</>
-            )}
+            {imported.questionCount} preguntas. Queda pendiente de revisión por otro moderador o
+            administrador.
           </Alert>
         </div>
       )}

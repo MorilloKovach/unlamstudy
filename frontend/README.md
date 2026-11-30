@@ -2,6 +2,7 @@
 
 Cliente web de **UNLaM Study** para estudiantes de Ingeniería en Informática.
 Construido con **React 19 + TypeScript + Vite** y **Tailwind CSS v4**, con **React Router 7**.
+Los apuntes se leen y editan en **Markdown** con render seguro y fórmulas **KaTeX**.
 
 ## Requisitos
 
@@ -50,10 +51,12 @@ npm run lint     # oxlint
 src/
   api/            Cliente HTTP y módulos por recurso (auth, subjects, resources, exams, guides, moderation)
   auth/           Contexto de autenticación, bootstrap de sesión y hook useAuth
-  components/     Layout, guardas de ruta (ProtectedRoute / RoleRoute), Alert, PasswordInput, exam/, guide/
+  components/     Layout, guardas de ruta (ProtectedRoute / RoleRoute), Alert, PasswordInput,
+                  markdown/, exam/, guide/
   lib/            Helpers de formato y etiquetas
-  pages/          Login, Registro, Dashboard, Detalle de materia, Enviar recurso, Moderación,
-                  Importar examen, Rendir examen, Práctica, Importar/editar guía, Guía de estudio
+  pages/          Login, Registro, Dashboard, Detalle de materia, Escribir apunte,
+                  Proponer edición, Moderación, Importar examen, Rendir examen, Práctica,
+                  Importar/editar guía, Guía de estudio
   types/          Tipos que reflejan los DTOs del backend
 ```
 
@@ -69,11 +72,29 @@ src/
 | `/exams/:examId` | Público | Rendir un examen completo |
 | `/guides/:guideId` | Público | Estudiar una guía (lectura + rondas por tema) |
 | `/subjects/:subjectId/practice/:mode` | Público | Práctica (`quick` o `mixed`) |
-| `/resources/new` | Autenticado | Formulario para enviar un recurso |
+| `/resources/new` | Autenticado | Escribir un apunte Markdown y enviarlo a revisión |
+| `/notes/:noteId/propose` | Autenticado | Proponer una edición sobre un apunte aprobado |
 | `/exams/import` | Autenticado | Importar un examen desde JSON |
 | `/guides/import` | Autenticado | Importar una guía de estudio desde JSON |
-| `/moderation` | Moderator / Admin | Aprobar o rechazar recursos, exámenes y guías pendientes |
+| `/moderation` | Moderator / Admin | Aprobar o rechazar recursos, propuestas de apuntes, exámenes y guías |
 | `/guides/:guideId/edit` | Moderator / Admin | Editar el JSON de una guía existente |
+
+## Apuntes colaborativos
+
+- **Lectura inline:** al desplegar una unidad de la materia se listan sus apuntes aprobados y el
+  contenido Markdown se renderiza en el lugar (encabezados, listas, tablas, código y fórmulas).
+- **Escribir:** el editor Markdown incluye barra de formato, vista previa y contador de caracteres.
+  El apunte queda pendiente hasta que un moderador lo aprueba (+10 de reputación).
+- **Proponer mejora:** el botón de cada apunte abre el editor precargado con el contenido actual y
+  un resumen opcional del cambio. La propuesta queda pendiente (+5 al aprobarse) y no modifica el
+  apunte publicado hasta ser aceptada.
+- **Moderación:** la pestaña "Propuestas" muestra la versión publicada y la propuesta lado a lado,
+  con autor, resumen, versión base y aviso si el apunte cambió. Permite aprobar o rechazar con un
+  motivo.
+- **Render seguro:** `MarkdownView` usa `react-markdown` con `remark-gfm`, `remark-math` y
+  `rehype-katex`, sin `rehype-raw` y con `skipHtml`. Los enlaces solo se permiten si son
+  `http/https` y las imágenes no se muestran.
+- Los links de recursos heredados se siguen mostrando como enlaces externos.
 
 ## Exámenes y práctica
 
@@ -93,8 +114,8 @@ src/
   cualquier momento.
 - Al terminar todos los temas se muestra el puntaje total y por ronda, con opción de **repetir**.
 - **Importar:** se pega el JSON (o se sube un archivo `.json`), se elige la materia (por defecto
-  *Introducción a los Proyectos Informáticos*). Los moderadores publican directo; los alumnos
-  quedan pendientes de aprobación.
+  *Introducción a los Proyectos Informáticos*). Todas las guías quedan pendientes de revisión por
+  otro moderador o administrador; nadie puede aprobar la propia.
 - **Editar:** los moderadores pueden ajustar el JSON de una guía desde `/guides/:guideId/edit`
   (también desde el panel de la materia o el detalle de la guía).
 

@@ -31,7 +31,6 @@ public class StudyGuideService : IStudyGuideService
     public async Task<StudyGuideSummaryDto> ImportAsync(
         CreateStudyGuideDto request,
         Guid uploadedById,
-        bool autoApprove = false,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -51,11 +50,6 @@ public class StudyGuideService : IStudyGuideService
             imported.Description,
             imported.Document,
             uploadedById);
-
-        if (autoApprove)
-        {
-            guide.Approve();
-        }
 
         await _guideRepository.AddAsync(guide, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -114,14 +108,17 @@ public class StudyGuideService : IStudyGuideService
             GuideSerializer.ToJson(guide.Title, guide.Description, guide.Document));
     }
 
-    public Task<StudyGuideSummaryDto> ApproveAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ChangeStatusAsync(id, approve: true, reason: null, cancellationToken: cancellationToken);
+    public Task<StudyGuideSummaryDto> ApproveAsync(
+        Guid id,
+        Guid reviewerId,
+        CancellationToken cancellationToken = default) =>
+        ChangeStatusAsync(id, approve: true, reason: null, reviewerId, cancellationToken);
 
     public Task<StudyGuideSummaryDto> RejectAsync(Guid id, CancellationToken cancellationToken = default) =>
-        ChangeStatusAsync(id, approve: false, reason: null, cancellationToken: cancellationToken);
+        ChangeStatusAsync(id, approve: false, reason: null, reviewerId: null, cancellationToken);
 
     public Task<StudyGuideSummaryDto> RejectAsync(Guid id, string? reason, CancellationToken cancellationToken = default) =>
-        ChangeStatusAsync(id, approve: false, reason, cancellationToken);
+        ChangeStatusAsync(id, approve: false, reason, reviewerId: null, cancellationToken);
 
     public async Task<IReadOnlyList<StudyGuideSummaryDto>> GetPendingAsync(
         CancellationToken cancellationToken = default)
@@ -155,12 +152,23 @@ public class StudyGuideService : IStudyGuideService
         Guid id,
         bool approve,
         string? reason,
+        Guid? reviewerId,
         CancellationToken cancellationToken)
     {
         var guide = await GetGuideOrThrowAsync(id, cancellationToken);
 
         if (approve)
         {
+            if (reviewerId is null || reviewerId == Guid.Empty)
+            {
+                throw new DomainException("La aprobación debe indicar quién la revisó.");
+            }
+
+            if (guide.UploadedById == reviewerId)
+            {
+                throw new DomainException("No podés aprobar tu propia guía de estudio.");
+            }
+
             guide.Approve();
             await GrantReputationAsync(guide.UploadedById, cancellationToken);
         }

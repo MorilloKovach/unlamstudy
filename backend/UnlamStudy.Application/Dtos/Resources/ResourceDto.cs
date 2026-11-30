@@ -7,8 +7,14 @@ public record ResourceDto(
     Guid Id,
     Guid UnitId,
     string Title,
-    string Url,
+    string? Url,
     ResourceType ResourceType,
     ResourceStatus Status,
     Guid UploadedById,
-    DateTime CreatedAt);
+    DateTime CreatedAt,
+    string? Content = null,
+    int Version = 1,
+    DateTime? UpdatedAt = null,
+    Guid? LastEditorId = null,
+    DateTime? ReviewedAt = null,
+    string? ReviewNote = null);

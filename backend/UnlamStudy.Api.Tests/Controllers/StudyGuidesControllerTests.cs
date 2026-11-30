@@ -65,7 +65,7 @@ public class StudyGuidesControllerTests
         var userId = Guid.NewGuid();
         var summary = BuildSummary(GuideStatus.Pending);
         _guideService
-            .Setup(service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, false, It.IsAny<CancellationToken>()))
+            .Setup(service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(summary);
         var controller = CreateController(userId, nameof(UserRole.Student));
 
@@ -76,17 +76,17 @@ public class StudyGuidesControllerTests
         var created = result.Result.Should().BeOfType<CreatedAtActionResult>().Subject;
         created.Value.Should().Be(summary);
         _guideService.Verify(
-            service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, false, It.IsAny<CancellationToken>()),
+            service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Fact]
-    public async Task Import_WithModerator_ShouldAutoApprove()
+    public async Task Import_WithModerator_ShouldStayPending()
     {
         var userId = Guid.NewGuid();
-        var summary = BuildSummary(GuideStatus.Approved);
+        var summary = BuildSummary(GuideStatus.Pending);
         _guideService
-            .Setup(service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, true, It.IsAny<CancellationToken>()))
+            .Setup(service => service.ImportAsync(It.IsAny<CreateStudyGuideDto>(), userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(summary);
         var controller = CreateController(userId, nameof(UserRole.Moderator));
 
@@ -96,6 +96,7 @@ public class StudyGuidesControllerTests
 
         var created = result.Result.Should().BeOfType<CreatedAtActionResult>().Subject;
         created.Value.Should().Be(summary);
+        summary.Status.Should().Be(GuideStatus.Pending);
     }
 
     [Fact]

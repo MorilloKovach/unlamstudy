@@ -1,6 +1,7 @@
 using System.Net.Mime;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using UnlamStudy.Domain.Exceptions;
 
 namespace UnlamStudy.Api.Middleware;
@@ -43,6 +44,14 @@ public class ExceptionHandlingMiddleware
                 StatusCodes.Status503ServiceUnavailable,
                 "Correo no disponible",
                 emailDelivery.Message),
+            ConflictException => (
+                StatusCodes.Status409Conflict,
+                "Conflicto de versión",
+                exception.Message),
+            DbUpdateConcurrencyException => (
+                StatusCodes.Status409Conflict,
+                "Conflicto de versión",
+                "El apunte cambió mientras se procesaba la operación. Recargá la página e intentá nuevamente."),
             DomainException => (
                 StatusCodes.Status400BadRequest,
                 "Regla de negocio violada",

@@ -43,6 +43,9 @@ public class SubjectRepository : ISubjectRepository
     public Task<int> CountUnitsAsync(CancellationToken cancellationToken = default) =>
         _context.Units.CountAsync(cancellationToken);
 
+    public Task<Unit?> GetUnitAsync(Guid unitId, CancellationToken cancellationToken = default) =>
+        _context.Units.FirstOrDefaultAsync(unit => unit.Id == unitId, cancellationToken);
+
     public async Task AddRangeAsync(IEnumerable<Subject> subjects, CancellationToken cancellationToken = default) =>
         await _context.Subjects.AddRangeAsync(subjects, cancellationToken);
 

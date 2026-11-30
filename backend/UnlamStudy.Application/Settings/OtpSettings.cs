@@ -27,7 +27,9 @@ public class OtpSettings
         if (string.IsNullOrWhiteSpace(HmacKey) || HmacKey.Length < 32)
         {
             throw new InvalidOperationException(
-                "La configuración 'Otp:HmacKey' debe tener al menos 32 caracteres.");
+                "Falta configurar 'Otp:HmacKey' con al menos 32 caracteres. En desarrollo usá " +
+                "'dotnet user-secrets set \"Otp:HmacKey\" \"<valor-aleatorio>\" --project UnlamStudy.Api'; " +
+                "en producción, la variable de entorno 'Otp__HmacKey'.");
         }
 
         if (CodeLifetimeMinutes is < 1 or > 60)

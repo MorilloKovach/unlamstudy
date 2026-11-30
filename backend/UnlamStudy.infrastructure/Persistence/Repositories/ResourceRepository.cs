@@ -55,6 +55,14 @@ public class ResourceRepository : IResourceRepository
     public Task<int> CountByStatusAsync(ResourceStatus status, CancellationToken cancellationToken = default) =>
         _context.Resources.CountAsync(resource => resource.Status == status, cancellationToken);
 
+    public Task<int> CountCreatedSinceAsync(
+        Guid uploadedById,
+        DateTime sinceUtc,
+        CancellationToken cancellationToken = default) =>
+        _context.Resources.CountAsync(
+            resource => resource.UploadedById == uploadedById && resource.CreatedAt >= sinceUtc,
+            cancellationToken);
+
     public async Task AddAsync(Resource resource, CancellationToken cancellationToken = default) =>
         await _context.Resources.AddAsync(resource, cancellationToken);
 

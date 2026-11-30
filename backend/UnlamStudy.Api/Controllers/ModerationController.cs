@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using UnlamStudy.Api.Extensions;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
@@ -15,15 +16,18 @@ namespace UnlamStudy.Api.Controllers;
 public class ModerationController : ControllerBase
 {
     private readonly IResourceService _resourceService;
+    private readonly INoteService _noteService;
     private readonly IExamService _examService;
     private readonly IStudyGuideService _guideService;
 
     public ModerationController(
         IResourceService resourceService,
+        INoteService noteService,
         IExamService examService,
         IStudyGuideService guideService)
     {
         _resourceService = resourceService ?? throw new ArgumentNullException(nameof(resourceService));
+        _noteService = noteService ?? throw new ArgumentNullException(nameof(noteService));
         _examService = examService ?? throw new ArgumentNullException(nameof(examService));
         _guideService = guideService ?? throw new ArgumentNullException(nameof(guideService));
     }
@@ -60,6 +64,49 @@ public class ModerationController : ControllerBase
     {
         var resource = await _resourceService.RejectResourceAsync(id, request?.Reason, cancellationToken);
         return Ok(resource);
+    }
+
+    /// <summary>Lista las propuestas de edición de apuntes pendientes de revisión.</summary>
+    [HttpGet("pending-note-proposals")]
+    [ProducesResponseType(typeof(IReadOnlyList<NoteEditProposalDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<NoteEditProposalDto>>> GetPendingNoteProposals(
+        CancellationToken cancellationToken)
+    {
+        var proposals = await _noteService.GetPendingProposalsAsync(cancellationToken);
+        return Ok(proposals);
+    }
+
+    /// <summary>
+    /// Aprueba una propuesta de edición y aplica el contenido al apunte.
+    /// Falla con 409 si el apunte cambió de versión desde que se creó la propuesta.
+    /// </summary>
+    [HttpPatch("note-proposals/{id:guid}/approve")]
+    [ProducesResponseType(typeof(NoteEditProposalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<NoteEditProposalDto>> ApproveNoteProposal(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var reviewerId = User.GetUserId();
+        var proposal = await _noteService.ApproveProposalAsync(id, reviewerId, cancellationToken);
+        return Ok(proposal);
+    }
+
+    /// <summary>Rechaza una propuesta de edición sin modificar el apunte publicado.</summary>
+    [HttpPatch("note-proposals/{id:guid}/reject")]
+    [ProducesResponseType(typeof(NoteEditProposalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<NoteEditProposalDto>> RejectNoteProposal(
+        Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RejectItemDto? request,
+        CancellationToken cancellationToken)
+    {
+        var reviewerId = User.GetUserId();
+        var proposal = await _noteService.RejectProposalAsync(id, reviewerId, request?.Reason, cancellationToken);
+        return Ok(proposal);
     }
 
     /// <summary>Lista los exámenes pendientes de aprobación.</summary>
@@ -113,7 +160,8 @@ public class ModerationController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<StudyGuideSummaryDto>> ApproveGuide(Guid id, CancellationToken cancellationToken)
     {
-        var guide = await _guideService.ApproveAsync(id, cancellationToken);
+        var reviewerId = User.GetUserId();
+        var guide = await _guideService.ApproveAsync(id, reviewerId, cancellationToken);
         return Ok(guide);
     }
 

@@ -77,7 +77,7 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
   - ✅ Modelo de guía: temas con bloques de lectura (`subtitulo`, `parrafo`, `lista`), ronda de Verdadero/Falso y ronda de Multiple Choice, cada pregunta con su explicación.
   - ✅ Importador tolerante (`GuideJson`) con alias de propiedades y formatos alternativos; emisor canónico (`GuideSerializer`) que re-importa sin pérdida.
   - ✅ Corrección server-side por pregunta (`CheckAnswer`): devuelve si acertó, la respuesta correcta y la explicación; el detalle público no expone respuestas.
-  - ✅ Moderación de guías con la misma lógica que recursos/exámenes (+10 de reputación al autor); las subidas de Moderator/Admin se publican directamente.
+  - ✅ Moderación de guías con la misma lógica que recursos/exámenes (+10 de reputación al autor); todas las subidas quedan pendientes y otro moderador/admin debe aprobarlas (nadie puede aprobar la propia).
 * **Backend (API):**
   - ✅ `POST /api/guides` (importar), `PUT /api/guides/{id}` (editar), `GET /api/guides/subject/{id}`, `GET /api/guides/{id}`, `GET /api/guides/{id}/source` (JSON canónico para editar), `POST /api/guides/{id}/check`.
   - ✅ `GET /api/moderation/pending-guides`, `PATCH /api/moderation/guides/{id}/approve|reject`.
@@ -87,7 +87,7 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
   - ✅ Migración `AddStudyGuides`.
 * **Frontend (React + TS + Tailwind):**
   - ✅ Reproductor de guía (`GuideRunner`): lectura del tema, ronda de Verdadero/Falso, ronda de Multiple Choice, feedback inmediato con explicación al fallar, botón "Ver resumen" y pantalla final con puntajes y opción de repetir.
-  - ✅ Página de importación de guías (pegar JSON, subir archivo `.json`, cargar ejemplo) con mensaje según el rol.
+  - ✅ Página de importación de guías (pegar JSON, subir archivo `.json`, cargar ejemplo) con aviso de revisión por otro moderador/admin y bloqueo visual de la aprobación propia en el panel.
   - ✅ Página de edición (solo Moderator/Admin) que carga el JSON canónico y guarda con `PUT`.
   - ✅ Panel "Guías de estudio" en la materia y pestaña "Guías" en el panel de moderación.
 
@@ -124,6 +124,31 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
 
 ---
 
+## 📚 Sprint 1.9: Apuntes colaborativos en Markdown con propuestas de edición ✅
+**Objetivo:** Reemplazar los links sueltos por apuntes legibles dentro de cada unidad, con creación moderada, propuestas de mejora y comparación en el panel de moderación.
+
+> **Estado:** completado. Suite de tests: **Domain 199 · Application 111 · Api 57 = 367** (xUnit + FluentAssertions + Moq).
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ `Resource` extendido con `Content`, `Version`, `UpdatedAt` y `LastEditorId`; nuevo tipo `ResourceType.Note` (los links heredados se conservan).
+  - ✅ Agregado `NoteEditProposal` con `BaseVersion`, estados `Pending`/`Approved`/`Rejected`, revisión y motivo; índice único parcial para una propuesta pendiente por usuario y apunte.
+  - ✅ Validación de Markdown (`MarkdownContentValidator`): límites de longitud y rechazo de HTML, manejadores de eventos y esquemas peligrosos.
+  - ✅ Aprobación de propuestas solo si `BaseVersion` coincide con la versión vigente (**409 Conflict** si el apunte cambió); `Version` actúa como token de concurrencia.
+  - ✅ Bloqueo de autoaprobación, rechazo de propuestas sin cambios reales y +5 de reputación por edición aprobada.
+  - ✅ Límites de abuso: 5 aportes cada 15 minutos y 20 cada 24 horas (apuntes + propuestas).
+* **Backend (API):**
+  - ✅ `POST /api/resources/notes`, `GET /api/resources/{id}`, `POST /api/resources/{id}/proposals`.
+  - ✅ `GET /api/moderation/pending-note-proposals`, `PATCH /api/moderation/note-proposals/{id}/approve|reject`.
+  - ✅ Migración `AddCollaborativeNotes`.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Lectura inline de apuntes aprobados por unidad con `MarkdownView` (GFM, tablas, código y KaTeX).
+  - ✅ Editor Markdown con barra de formato, vista previa y contador; página de creación de apuntes.
+  - ✅ Página de propuesta precargada con el contenido actual y resumen opcional.
+  - ✅ Pestaña "Propuestas" en moderación con comparación actual vs propuesta, autor, versión base y decisión.
+  - ✅ Render sin HTML crudo (`skipHtml`, sin `rehype-raw`), enlaces solo `http/https` e imágenes bloqueadas.
+
+---
+
 ## 🧠 Sprint 2: Motor de Trivias, Preguntas de Parciales y Reputación
 **Objetivo:** Gamificación inicial e interacción con la base de datos de parciales pasados.
 
@@ -155,3 +180,11 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
 ## 🔮 Sprint 4: IA Integration & Escala a toda la carrera
 * Automatización de ingesta de parciales desde PDFs usando IA (Groq/Gemini).
 * Expansión a 2do, 3er, 4to y 5to año de Ingeniería Informática UNLaM.
+
+
+ideas a futuro, 
+-hacerlo tipo red social para que se puedan agregar como amigos diferentes usuarios, 
+-una parte de noticias, 
+-scrapear https://ingenieriainformaticaunlam.netlify.app/ para sacarle la mayor informacion posible 
+-agregarle ia para poder hacer parciales simulados 
+-Para votar en dificultad de materias, opiniones, y que se te quede guardado el seguimiento

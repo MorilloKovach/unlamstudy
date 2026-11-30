@@ -14,15 +14,18 @@ public class ResourceService : IResourceService
     public const int ReputationPointsPerApprovedResource = 10;
 
     private readonly IResourceRepository _resourceRepository;
+    private readonly ISubjectRepository _subjectRepository;
     private readonly IUserRepository _userRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public ResourceService(
         IResourceRepository resourceRepository,
+        ISubjectRepository subjectRepository,
         IUserRepository userRepository,
         IUnitOfWork unitOfWork)
     {
         _resourceRepository = resourceRepository ?? throw new ArgumentNullException(nameof(resourceRepository));
+        _subjectRepository = subjectRepository ?? throw new ArgumentNullException(nameof(subjectRepository));
         _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
@@ -33,6 +36,9 @@ public class ResourceService : IResourceService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        var unit = await _subjectRepository.GetUnitAsync(request.UnitId, cancellationToken)
+            ?? throw new DomainException("La unidad seleccionada no existe.");
 
         // Evita cargar dos veces el mismo enlace en la misma unidad.
         var existing = await _resourceRepository.GetByUnitAsync(request.UnitId, cancellationToken);
@@ -45,7 +51,7 @@ public class ResourceService : IResourceService
 
         var resource = new Resource(
             Guid.NewGuid(),
-            request.UnitId,
+            unit.Id,
             request.Title,
             normalizedUrl,
             request.ResourceType,
@@ -54,7 +60,7 @@ public class ResourceService : IResourceService
         await _resourceRepository.AddAsync(resource, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return MapToDto(resource);
+        return ResourceMapping.ToDto(resource);
     }
 
     public async Task<ResourceDto> ApproveResourceAsync(Guid resourceId, CancellationToken cancellationToken = default)
@@ -70,7 +76,7 @@ public class ResourceService : IResourceService
         _resourceRepository.Update(resource);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return MapToDto(resource);
+        return ResourceMapping.ToDto(resource);
     }
 
     public Task<ResourceDto> RejectResourceAsync(Guid resourceId, CancellationToken cancellationToken = default) =>
@@ -88,7 +94,7 @@ public class ResourceService : IResourceService
         _resourceRepository.Update(resource);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return MapToDto(resource);
+        return ResourceMapping.ToDto(resource);
     }
 
     public async Task<IReadOnlyList<ResourceDto>> GetApprovedResourcesByUnitAsync(
@@ -99,7 +105,7 @@ public class ResourceService : IResourceService
 
         return resources
             .Where(r => r.Status == ResourceStatus.Approved)
-            .Select(MapToDto)
+            .Select(ResourceMapping.ToDto)
             .ToList();
     }
 
@@ -107,7 +113,7 @@ public class ResourceService : IResourceService
     {
         var resources = await _resourceRepository.GetByStatusAsync(ResourceStatus.Pending, cancellationToken);
 
-        return resources.Select(MapToDto).ToList();
+        return resources.Select(ResourceMapping.ToDto).ToList();
     }
 
     private async Task<Resource> GetResourceOrThrowAsync(Guid resourceId, CancellationToken cancellationToken)
@@ -116,14 +122,4 @@ public class ResourceService : IResourceService
 
         return resource ?? throw new KeyNotFoundException($"No se encontró el recurso con Id '{resourceId}'.");
     }
-
-    private static ResourceDto MapToDto(Resource resource) => new(
-        resource.Id,
-        resource.UnitId,
-        resource.Title,
-        resource.Url,
-        resource.ResourceType,
-        resource.Status,
-        resource.UploadedById,
-        resource.CreatedAt);
 }

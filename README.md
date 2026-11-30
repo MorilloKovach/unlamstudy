@@ -1,7 +1,8 @@
 # UNLaM Study
 
 Plataforma de estudio para estudiantes de **Ingeniería en Informática de la UNLaM**.
-Incluye materias, apuntes, parciales jugables, guías de estudio y moderación de contenido.
+Incluye materias, apuntes colaborativos en Markdown, parciales jugables, guías de estudio y
+moderación de contenido.
 
 ## Stack
 
@@ -21,31 +22,40 @@ dotnet ef database update --project UnlamStudy.Infrastructure --startup-project 
 dotnet run --project UnlamStudy.Api
 ```
 
-Antes de arrancar, completá tus credenciales locales (ver más abajo): los archivos versionados
-solo contienen placeholders. La API queda en `http://localhost:5074` y Swagger en
-`http://localhost:5074/swagger`. En desarrollo el código OTP se imprime en la consola
-(no se envía correo real).
+Antes de arrancar, configurá los secretos locales. Las claves de JWT y OTP se guardan con
+**Secret Manager de .NET**, fuera del repositorio:
 
-Las credenciales locales se pueden guardar en
-`backend/UnlamStudy.Api/appsettings.Local.json` (ignorado por Git). Ese archivo se carga
-solo en `Development` y debe contener valores propios de tu máquina:
+```powershell
+cd backend
+dotnet user-secrets set "Jwt:Key" "<clave-aleatoria-de-32-o-mas-caracteres>" --project UnlamStudy.Api
+dotnet user-secrets set "Otp:HmacKey" "<otra-clave-aleatoria>" --project UnlamStudy.Api
+```
+
+La cadena de conexión local puede ir en `backend/UnlamStudy.Api/appsettings.Local.json`
+(ignorado por Git y excluido del publish) o en la variable de entorno
+`ConnectionStrings__DefaultConnection`:
 
 ```json
 {
   "ConnectionStrings": {
     "DefaultConnection": "Host=localhost;Port=5432;Database=unlamstudy;Username=postgres;Password=TU_PASSWORD_LOCAL"
-  },
-  "Jwt": {
-    "Key": "TU_CLAVE_JWT_LOCAL_MINIMO_32_CARACTERES"
-  },
-  "Otp": {
-    "HmacKey": "TU_CLAVE_OTP_LOCAL_MINIMO_32_CARACTERES"
   }
 }
 ```
 
-No incluyas `appsettings.Local.json` en el repositorio ni en una exportación limpia. Si preferís
-no tener secretos en archivos del proyecto, usá `dotnet user-secrets` para las claves locales.
+Para generar claves aleatorias en PowerShell:
+
+```powershell
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 48
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+```
+
+La API queda en `http://localhost:5074` y Swagger en `http://localhost:5074/swagger`.
+En desarrollo el código OTP se imprime en la consola (no se envía correo real).
+
+No incluyas `appsettings.Local.json` ni secretos en el repositorio o en una exportación limpia.
 
 ### Frontend
 
@@ -74,6 +84,23 @@ El frontend queda en `http://localhost:5173`.
 
 El JWT **no** se guarda en `localStorage`: viaja en una cookie `HttpOnly`, y el frontend solo
 recibe los datos públicos del usuario y el token CSRF.
+
+## Apuntes colaborativos
+
+- Cada unidad muestra sus apuntes aprobados directamente en la página de la materia, renderizados
+  desde Markdown (encabezados, listas, tablas, código y fórmulas con KaTeX).
+- Cualquier alumno autenticado puede escribir un apunte; queda `Pending` y suma **+10 de
+  reputación** al aprobarse.
+- Sobre un apunte publicado se puede **proponer una edición** con el editor precargado. La
+  propuesta también queda `Pending` y suma **+5** al aprobarse; el apunte no cambia hasta que un
+  moderador la acepta.
+- La moderación compara la versión publicada con la propuesta, muestra autor y resumen del cambio,
+  y permite aprobar o rechazar con un motivo.
+- Límites: título 5–150 caracteres, contenido 50–30.000, resumen 300; 5 aportes cada 15 minutos y
+  20 cada 24 horas.
+- Seguridad: solo Markdown (se rechaza HTML y esquemas peligrosos), render sin HTML crudo, enlaces
+  solo `http/https`, autorización por roles, CSRF, una propuesta pendiente por usuario y apunte,
+  bloqueo de autoaprobación y control de versión para evitar pisadas entre aprobaciones.
 
 ## Seguridad
 

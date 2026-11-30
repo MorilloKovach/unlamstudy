@@ -101,7 +101,7 @@ export function LandingPage() {
             </span>
 
             <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.08] tracking-tight text-institutional-800 sm:text-5xl">
-              Todo tu primer año, en{' '}
+              Toda tu carrera en{' '}
               <span className="text-emerald-700">un solo lugar.</span>
             </h1>
 

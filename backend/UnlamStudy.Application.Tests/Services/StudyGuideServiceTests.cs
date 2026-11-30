@@ -116,26 +116,6 @@ public class StudyGuideServiceTests
     }
 
     [Fact]
-    public async Task ImportAsync_WithAutoApprove_ShouldPublishDirectlyWithoutReputation()
-    {
-        var userId = Guid.NewGuid();
-        _guides.Setup(repo => repo.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((StudyGuide?)null);
-        var sut = CreateSut();
-
-        var result = await sut.ImportAsync(
-            new CreateStudyGuideDto(Guid.NewGuid(), SampleJson),
-            userId,
-            autoApprove: true);
-
-        result.Status.Should().Be(GuideStatus.Approved);
-        _guides.Verify(repo => repo.AddAsync(It.IsAny<StudyGuide>(), It.IsAny<CancellationToken>()), Times.Once);
-        _users.Verify(
-            repo => repo.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
     public async Task ImportAsync_WithEmptySubject_ShouldThrow()
     {
         var sut = CreateSut();
@@ -269,7 +249,7 @@ public class StudyGuideServiceTests
 
         var sut = CreateSut();
 
-        var result = await sut.ApproveAsync(guide.Id);
+        var result = await sut.ApproveAsync(guide.Id, Guid.NewGuid());
 
         result.Status.Should().Be(GuideStatus.Approved);
         uploader.ReputationPoints.Should().Be(StudyGuideService.ReputationPointsPerApprovedGuide);
@@ -284,9 +264,27 @@ public class StudyGuideServiceTests
             .ReturnsAsync((StudyGuide?)null);
         var sut = CreateSut();
 
-        var act = () => sut.ApproveAsync(Guid.NewGuid());
+        var act = () => sut.ApproveAsync(Guid.NewGuid(), Guid.NewGuid());
 
         await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task ApproveAsync_WhenReviewerIsAuthor_ShouldThrow()
+    {
+        var uploaderId = Guid.NewGuid();
+        var guide = BuildGuide(Guid.NewGuid(), uploaderId);
+        _guides.Setup(repo => repo.GetByIdAsync(guide.Id, It.IsAny<CancellationToken>())).ReturnsAsync(guide);
+        var sut = CreateSut();
+
+        var act = () => sut.ApproveAsync(guide.Id, uploaderId);
+
+        await act.Should().ThrowAsync<DomainException>().WithMessage("*propia guía*");
+        guide.Status.Should().Be(GuideStatus.Pending);
+        _users.Verify(
+            repo => repo.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _unitOfWork.Verify(unit => unit.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

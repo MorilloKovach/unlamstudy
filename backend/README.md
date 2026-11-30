@@ -28,9 +28,9 @@ Dependencias: `Api -> Application + Infrastructure`, `Infrastructure -> Applicat
 ## Configuración
 
 `appsettings.json` **no contiene secretos**: en producción la API falla al arrancar si faltan las
-variables obligatorias. `appsettings.Development.json` solo trae valores de plantilla; para
-ejecutar la API localmente completá `appsettings.Local.json` (ignorado por Git) o configurá
-`dotnet user-secrets` con tus credenciales.
+variables obligatorias. `appsettings.Development.json` solo trae valores no sensibles; los
+secretos locales (JWT y OTP) se guardan con **Secret Manager de .NET** (`dotnet user-secrets`),
+fuera del repositorio.
 
 Variables principales (en Render se cargan como *Environment Variables*):
 
@@ -64,33 +64,41 @@ Para generar secretos:
 openssl rand -base64 48
 ```
 
-o en PowerShell:
+o en PowerShell (compatible con Windows PowerShell 5.1 y PowerShell 7):
 
 ```powershell
-[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$bytes = New-Object byte[] 48
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
 ```
 
-En local podés crear `backend/UnlamStudy.Api/appsettings.Local.json` con tus valores.
-El archivo se carga solo en `Development`, está en `.gitignore` y no se publica:
+En local, guardá las claves con Secret Manager (se almacenan en el perfil del usuario, fuera del
+repositorio y nunca se publican). Generá un valor distinto con el comando anterior para cada una:
+
+```powershell
+cd backend
+dotnet user-secrets set "Jwt:Key" "<valor-aleatorio>" --project UnlamStudy.Api
+dotnet user-secrets set "Otp:HmacKey" "<otro-valor-aleatorio>" --project UnlamStudy.Api
+```
+
+La cadena de conexión local puede guardarse en `backend/UnlamStudy.Api/appsettings.Local.json`
+(ignorado por Git y excluido del publish), o definirse con la variable de entorno
+`ConnectionStrings__DefaultConnection`:
 
 ```json
 {
   "ConnectionStrings": {
     "DefaultConnection": "Host=localhost;Port=5432;Database=unlamstudy;Username=postgres;Password=TU_PASSWORD_LOCAL"
-  },
-  "Jwt": {
-    "Key": "TU_CLAVE_JWT_LOCAL_MINIMO_32_CARACTERES"
-  },
-  "Otp": {
-    "HmacKey": "TU_CLAVE_OTP_LOCAL_MINIMO_32_CARACTERES"
   }
 }
 ```
 
-Las claves deben tener al menos 32 caracteres. No uses estos valores de plantilla en producción
-ni incluyas `appsettings.Local.json` en el repositorio o en una exportación limpia. La fábrica de
-diseño de EF Core también lee ese archivo o la variable `ConnectionStrings__DefaultConnection`,
-así que `dotnet ef database update` funciona sin exportar la cadena manualmente.
+Las claves deben tener al menos 32 caracteres, ser aleatorias y distintas entre sí. No uses
+valores de plantilla en producción ni incluyas secretos en el repositorio o en una exportación
+limpia. La fábrica de diseño de EF Core lee la cadena desde `appsettings.Local.json` o desde
+`ConnectionStrings__DefaultConnection`, así que `dotnet ef database update` funciona sin
+exportarla manualmente.
 
 ## Base de datos (migraciones)
 
@@ -138,11 +146,14 @@ dotnet run --project UnlamStudy.Api
 - Swagger UI: `http://localhost:5074/swagger`
 - Health checks: `/health` y `/health/live`
 
-En desarrollo el proveedor de correo es `Logging`: el código OTP se imprime en la consola de la
-API con nivel `Warning`, sin enviar correos reales. Para probar el flujo completo:
+Por defecto, en desarrollo el proveedor de correo es `Logging`: el código OTP se imprime en la
+consola de la API con nivel `Warning`, sin enviar correos reales. Para envío real en local,
+configurá `appsettings.Local.json` con `Email:Provider=Smtp` y las credenciales de Brevo; ese
+archivo se carga después de `appsettings.Development.json` y está ignorado por Git. Para probar
+el flujo completo:
 
 1. `POST /api/auth/register` con un email `@alumno.unlam.edu.ar`.
-2. Copiar el `challengeId` y el código que aparece en el log.
+2. Copiar el `challengeId` y el código que llega por mail (o el que aparece en el log si usás `Logging`).
 3. `POST /api/auth/register/verify` con `{ "challengeId": "...", "code": "123456" }`.
 4. La API responde con `{ user, csrfToken }` y setea la cookie `unlam_session`.
 
@@ -156,7 +167,7 @@ protegidas por cookie, los métodos `POST`, `PUT`, `PATCH` y `DELETE` requieren 
 dotnet test
 ```
 
-Estado actual: **317 tests** (Domain 169 · Application 98 · Api 50), todos pasando.
+Estado actual: **367 tests** (Domain 199 · Application 111 · Api 57), todos pasando.
 
 ## Autenticación
 
@@ -188,11 +199,17 @@ Reglas:
 | GET | `/api/subjects/{id}/units` | Anónimo | Unidades de una materia |
 | POST | `/api/subjects/{id}/mine` | Cookie + CSRF | Agrega la materia a "Mis materias" del alumno (idempotente) |
 | DELETE | `/api/subjects/{id}/mine` | Cookie + CSRF | Quita la materia de "Mis materias" del alumno (idempotente) |
-| POST | `/api/resources` | Cookie + CSRF | Crea un recurso en estado `Pending` |
-| GET | `/api/resources/unit/{unitId}` | Anónimo | Recursos `Approved` de una unidad |
+| POST | `/api/resources` | Cookie + CSRF | Crea un recurso (link) en estado `Pending` |
+| POST | `/api/resources/notes` | Cookie + CSRF | Crea un apunte Markdown en estado `Pending` |
+| GET | `/api/resources/unit/{unitId}` | Anónimo | Recursos y apuntes `Approved` de una unidad |
+| GET | `/api/resources/{id}` | Anónimo | Apunte aprobado con su contenido Markdown |
+| POST | `/api/resources/{id}/proposals` | Cookie + CSRF | Propone una edición sobre un apunte aprobado |
 | GET | `/api/moderation/pending-resources` | Moderator/Admin | Recursos pendientes |
 | PATCH | `/api/moderation/resources/{id}/approve` | Moderator/Admin | Aprueba y otorga +10 de reputación |
 | PATCH | `/api/moderation/resources/{id}/reject` | Moderator/Admin | Rechaza un recurso |
+| GET | `/api/moderation/pending-note-proposals` | Moderator/Admin | Propuestas de edición pendientes |
+| PATCH | `/api/moderation/note-proposals/{id}/approve` | Moderator/Admin | Aplica la propuesta y otorga +5 de reputación |
+| PATCH | `/api/moderation/note-proposals/{id}/reject` | Moderator/Admin | Rechaza la propuesta con un motivo opcional |
 | POST | `/api/exams` | Cookie + CSRF | Importa un examen desde JSON en estado `Pending` |
 | GET | `/api/exams/subject/{subjectId}` | Anónimo | Exámenes `Approved` de una materia |
 | GET | `/api/exams/{id}` | Anónimo | Detalle de un examen aprobado (para rendirlo) |
@@ -200,7 +217,7 @@ Reglas:
 | GET | `/api/moderation/pending-exams` | Moderator/Admin | Exámenes pendientes |
 | PATCH | `/api/moderation/exams/{id}/approve` | Moderator/Admin | Aprueba y otorga +10 de reputación |
 | PATCH | `/api/moderation/exams/{id}/reject` | Moderator/Admin | Rechaza un examen |
-| POST | `/api/guides` | Cookie + CSRF | Importa una guía desde JSON (Moderator/Admin: publica directo) |
+| POST | `/api/guides` | Cookie + CSRF | Importa una guía desde JSON; queda `Pending` para revisión |
 | PUT | `/api/guides/{id}` | Moderator/Admin | Reemplaza el contenido de una guía |
 | GET | `/api/guides/subject/{subjectId}` | Anónimo | Guías `Approved` de una materia |
 | GET | `/api/guides/{id}` | Anónimo | Detalle de una guía (las no aprobadas solo Moderator/Admin) |
@@ -214,9 +231,29 @@ Reglas:
 
 - El **email debe pertenecer a `@alumno.unlam.edu.ar`**; caso contrario se lanza `DomainException`.
 - Las contraseñas se hashean con **BCrypt.Net-Next**.
-- Los recursos se crean en estado `Pending`.
-- Al **aprobar** un recurso, su autor recibe **+10 puntos de reputación** (una sola vez).
+- Los recursos y apuntes se crean en estado `Pending`.
+- Al **aprobar** un recurso o apunte, su autor recibe **+10 puntos de reputación** (una sola vez).
 - El JWT incluye los claims `UserId`, `Email`, `Role` y `csrf`.
+
+### Apuntes colaborativos (Markdown)
+
+- El apunte se guarda como **Markdown crudo** (`Content`) con `Version`, `UpdatedAt` y
+  `LastEditorId`; el tipo `ResourceType.Note` lo distingue de los links heredados.
+- Validación de contenido: título 5–150 caracteres, contenido 50–30.000, resumen de cambio 300 y
+  motivo de rechazo 500. Se rechazan etiquetas HTML peligrosas, manejadores `on*`, `javascript:`,
+  `vbscript:` y `data:` ejecutables, además de caracteres de control.
+- El frontend renderiza con `react-markdown` + `remark-gfm` + `remark-math` + `rehype-katex`,
+  **sin HTML crudo** (`skipHtml`) y solo permite enlaces `http/https`; las imágenes no se muestran.
+- Una **edición** se propone sobre un apunte aprobado y queda `Pending`; el apunte publicado no
+  cambia hasta que un moderador la aprueba (+5 de reputación al editor).
+- Cada usuario puede tener **una sola propuesta pendiente por apunte**. Las propuestas sin cambios
+  reales se rechazan y un moderador **no puede aprobar su propia propuesta**.
+- La propuesta guarda la `BaseVersion` del apunte. Si el apunte cambió antes de aprobarla, la API
+  responde **409 Conflict** para evitar pisar ediciones; `Version` es un token de concurrencia.
+- Límites de abuso: **5 aportes cada 15 minutos** por usuario (política `contributions`) y
+  **20 aportes en 24 horas** (apuntes + propuestas) validados en `NoteService`.
+- `GET /api/resources/{id}` solo devuelve apuntes aprobados; las propuestas y los apuntes
+  pendientes quedan reservados a la moderación. Migración: `AddCollaborativeNotes`.
 
 ### Exámenes (parciales)
 
@@ -251,8 +288,9 @@ Reglas:
   `contenido`, `verdadero_falso`, `multiple_choice`); el importador acepta alias habituales.
 - La corrección es **server-side y por pregunta**: el detalle público nunca expone las respuestas
   correctas ni las explicaciones.
-- Un **moderador o admin** publica sus guías directamente (auto-aprobadas); las de un alumno
-  quedan `Pending` hasta que se aprueban (+10 de reputación al autor).
+- **Todas las guías** quedan `Pending`, incluso las de un moderador o admin, hasta que otro
+  moderador o admin las apruebe (+10 de reputación al autor). Nadie puede aprobar su propia guía.
+  El seed de demostración usa un helper interno para publicar las guías de ejemplo ya aprobadas.
 - `PUT /api/guides/{id}` permite **editar** una guía (por ejemplo, ajustar el resumen) usando el
   JSON canónico que devuelve `GET /api/guides/{id}/source`.
 
@@ -289,7 +327,9 @@ La API incluye un `Dockerfile` en `backend/` y escucha en el puerto que Render i
 1. Crear una cuenta en Brevo y verificar el remitente (`Email__FromAddress`).
 2. Crear una clave SMTP y usarla en `Email__Smtp__UserName` / `Email__Smtp__Password`.
 3. Host `smtp-relay.brevo.com`, puerto `587`, SSL habilitado.
-4. Sin un remitente verificado la API no puede enviar códigos reales y responde `503`.
+4. En Render free los puertos SMTP `25`, `465` y `587` están bloqueados; usá
+   `Email__Smtp__Port=2525` (Brevo lo soporta) o la API HTTP de Brevo.
+5. Sin un remitente verificado la API no puede enviar códigos reales y responde `503`.
 
 > El plan gratuito de Brevo tiene un límite diario de envíos. Para una demo alcanza, pero
 > conviene no usar direcciones institucionales reales de terceros sin autorización.
@@ -309,7 +349,7 @@ La API incluye un `Dockerfile` en `backend/` y escucha en el puerto que Render i
 Cada capa se desarrolló en ciclos **Red → Green → Refactor**:
 
 ```bash
-dotnet test UnlamStudy.Domain.Tests        # 169 tests
-dotnet test UnlamStudy.Application.Tests   # 98 tests
-dotnet test UnlamStudy.Api.Tests           # 50 tests
+dotnet test UnlamStudy.Domain.Tests        # 199 tests
+dotnet test UnlamStudy.Application.Tests   # 111 tests
+dotnet test UnlamStudy.Api.Tests           # 57 tests
 ```

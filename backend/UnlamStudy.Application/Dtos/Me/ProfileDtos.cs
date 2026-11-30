@@ -16,8 +16,8 @@ public record UserProfileDto(
 
 /// <summary>Datos editables del perfil.</summary>
 public record UpdateProfileRequestDto(
-    [property: Required(ErrorMessage = "El nombre completo es obligatorio.")]
-    [property: MaxLength(200, ErrorMessage = "El nombre completo no puede superar los 200 caracteres.")]
+    [Required(ErrorMessage = "El nombre completo es obligatorio.")]
+    [MaxLength(200, ErrorMessage = "El nombre completo no puede superar los 200 caracteres.")]
     string FullName);
 
 /// <summary>Solicitud de cambio de contraseña.</summary>
