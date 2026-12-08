@@ -91,6 +91,18 @@ El frontend queda en `http://localhost:5173`.
 El JWT **no** se guarda en `localStorage`: viaja en una cookie `HttpOnly`, y el frontend solo
 recibe los datos públicos del usuario y el token CSRF.
 
+## Materias en curso y aprobadas
+
+- El dashboard prioriza **"Mis materias"** (las que se están cursando) y muestra debajo una sección
+  aparte de **"Materias aprobadas"**. Una materia aprobada no se mezcla con las materias en curso.
+- Cualquier materia del plan puede marcarse como aprobada desde el menú de su tarjeta, aunque nunca
+  se haya agregado a "Mis materias" (por ejemplo, materias de años anteriores).
+- La nota final es opcional y, si se carga, debe ser un entero de 4 a 10. Las materias aprobadas sin
+  nota cuentan como aprobadas pero no entran en el promedio.
+- Quitar la aprobación deja la materia libre: no vuelve automáticamente a "Mis materias".
+- El perfil muestra el promedio, la cantidad y el listado de materias aprobadas, y permite editar la
+  nota sin desaprobar la materia.
+
 ## Apuntes colaborativos
 
 - Cada unidad muestra sus apuntes aprobados directamente en la página de la materia, renderizados

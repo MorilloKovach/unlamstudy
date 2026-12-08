@@ -80,6 +80,25 @@ public class SubjectsControllerTests
     }
 
     [Fact]
+    public async Task GetAllSubjects_ShouldUseAuthenticatedUserAndReturnOk()
+    {
+        var userId = Guid.NewGuid();
+        var subjects = new List<SubjectDto>();
+        _subjectService
+            .Setup(service => service.GetAllSubjectsAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subjects);
+        var controller = CreateController(userId);
+
+        var result = await controller.GetAllSubjects(CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(subjects);
+        _subjectService.Verify(
+            service => service.GetAllSubjectsAsync(userId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task GetUnits_ShouldReturnOkWithUnits()
     {
         var subjectId = Guid.NewGuid();
@@ -143,6 +162,28 @@ public class SubjectsControllerTests
                 userId,
                 subjectId,
                 8,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkApproved_WithoutGrade_ShouldReturnNoContentAndCallServiceWithNull()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var controller = CreateController(userId);
+
+        var result = await controller.MarkApproved(
+            subjectId,
+            new MarkSubjectApprovedRequestDto(),
+            CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        _subjectService.Verify(
+            service => service.MarkMySubjectApprovedAsync(
+                userId,
+                subjectId,
+                null,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

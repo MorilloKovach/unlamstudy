@@ -35,14 +35,22 @@ public class SubjectService : ISubjectService
         }
 
         var subjects = await _subjectRepository.GetByYearAsync(year, cancellationToken);
-
-        var mySubjects = userId is null
-            ? new Dictionary<Guid, UserSubject>()
-            : (await _userSubjectRepository.GetByUserAsync(userId.Value, cancellationToken))
-                .ToDictionary(userSubject => userSubject.SubjectId);
+        var userSubjects = await GetUserSubjectMapAsync(userId, cancellationToken);
 
         return subjects
-            .Select(subject => MapToDto(subject, mySubjects.GetValueOrDefault(subject.Id)))
+            .Select(subject => MapToDto(subject, userSubjects.GetValueOrDefault(subject.Id)))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<SubjectDto>> GetAllSubjectsAsync(
+        Guid? userId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var subjects = await _subjectRepository.GetAllAsync(cancellationToken);
+        var userSubjects = await GetUserSubjectMapAsync(userId, cancellationToken);
+
+        return subjects
+            .Select(subject => MapToDto(subject, userSubjects.GetValueOrDefault(subject.Id)))
             .ToList();
     }
 
@@ -65,6 +73,12 @@ public class SubjectService : ISubjectService
         var existing = await _userSubjectRepository.GetAsync(userId, subjectId, cancellationToken);
         if (existing is not null)
         {
+            if (existing.IsApproved)
+            {
+                throw new DomainException(
+                    "La materia ya está marcada como aprobada. Quitá la aprobación si querés cursarla.");
+            }
+
             return;
         }
 
@@ -85,7 +99,7 @@ public class SubjectService : ISubjectService
         if (existing.IsApproved)
         {
             throw new DomainException(
-                "No podés quitar una materia aprobada. Eliminá primero su nota de aprobación.");
+                "No podés quitar una materia aprobada. Quitá primero su aprobación.");
         }
 
         await _userSubjectRepository.RemoveAsync(existing, cancellationToken);
@@ -95,7 +109,7 @@ public class SubjectService : ISubjectService
     public async Task MarkMySubjectApprovedAsync(
         Guid userId,
         Guid subjectId,
-        int grade,
+        int? grade,
         CancellationToken cancellationToken = default)
     {
         var subject = await _subjectRepository.GetByIdAsync(subjectId, cancellationToken)
@@ -107,6 +121,10 @@ public class SubjectService : ISubjectService
             existing = new UserSubject(Guid.NewGuid(), userId, subject.Id);
             existing.MarkApproved(grade);
             await _userSubjectRepository.AddAsync(existing, cancellationToken);
+        }
+        else if (existing.IsApproved)
+        {
+            existing.SetGrade(grade);
         }
         else
         {
@@ -127,7 +145,8 @@ public class SubjectService : ISubjectService
             return;
         }
 
-        existing.ClearApproval();
+        // Se elimina la fila para que la materia quede libre: no vuelve a "Mis materias".
+        await _userSubjectRepository.RemoveAsync(existing, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -147,6 +166,14 @@ public class SubjectService : ISubjectService
         return subjects.Select(subject => MapToDto(subject)).ToList();
     }
 
+    private async Task<Dictionary<Guid, UserSubject>> GetUserSubjectMapAsync(
+        Guid? userId,
+        CancellationToken cancellationToken) =>
+        userId is null
+            ? new Dictionary<Guid, UserSubject>()
+            : (await _userSubjectRepository.GetByUserAsync(userId.Value, cancellationToken))
+                .ToDictionary(userSubject => userSubject.SubjectId);
+
     internal static SubjectDto MapToDto(Subject subject, UserSubject? userSubject = null) => new(
         subject.Id,
         subject.Name,
@@ -156,7 +183,7 @@ public class SubjectService : ISubjectService
             .OrderBy(u => u.UnitNumber)
             .Select(u => new UnitDto(u.Id, u.SubjectId, u.UnitNumber, u.Title))
             .ToList(),
-        userSubject is not null,
+        userSubject is not null && !userSubject.IsApproved,
         userSubject?.IsApproved ?? false,
         userSubject?.Grade);
 }

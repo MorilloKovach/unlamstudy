@@ -2,8 +2,16 @@ import type { Subject, Unit } from '../types/api'
 import { apiRequest } from './client'
 
 /**
- * Lista las materias de un año. Envía el token si hay sesión iniciada, para que
- * cada materia llegue con `isMine` según lo que el alumno marcó.
+ * Lista todas las materias del plan. Envía la cookie de sesión si existe, para
+ * que cada materia llegue con `isMine` o `isApproved` según el usuario.
+ */
+export function getAllSubjects(): Promise<Subject[]> {
+  return apiRequest<Subject[]>('/api/subjects/all', { auth: 'optional' })
+}
+
+/**
+ * Lista las materias de un año. Se mantiene para los selectores de importación
+ * y otras pantallas que solo necesitan el plan de un año.
  */
 export function getSubjectsByYear(year: number): Promise<Subject[]> {
   return apiRequest<Subject[]>(`/api/subjects?year=${year}`, { auth: 'optional' })
@@ -23,8 +31,11 @@ export function removeMySubject(subjectId: string): Promise<void> {
   return apiRequest<void>(`/api/subjects/${subjectId}/mine`, { method: 'DELETE', auth: true })
 }
 
-/** Marca la materia como aprobada con la nota final indicada. */
-export function markSubjectApproved(subjectId: string, grade: number): Promise<void> {
+/**
+ * Marca la materia como aprobada o actualiza su nota. La nota es opcional:
+ * `null` deja la materia aprobada pero fuera del promedio.
+ */
+export function markSubjectApproved(subjectId: string, grade: number | null): Promise<void> {
   return apiRequest<void>(`/api/subjects/${subjectId}/approval`, {
     method: 'PUT',
     body: { grade },
@@ -32,7 +43,7 @@ export function markSubjectApproved(subjectId: string, grade: number): Promise<v
   })
 }
 
-/** Quita la aprobación y la nota guardada de la materia. */
+/** Quita la aprobación; la materia queda libre y no pasa a "Mis materias". */
 export function clearSubjectApproval(subjectId: string): Promise<void> {
   return apiRequest<void>(`/api/subjects/${subjectId}/approval`, {
     method: 'DELETE',

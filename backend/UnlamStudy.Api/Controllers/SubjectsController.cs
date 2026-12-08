@@ -38,6 +38,23 @@ public class SubjectsController : ControllerBase
         return Ok(subjects);
     }
 
+    /// <summary>
+    /// Lista todas las materias del plan. Si hay sesión iniciada, marca cuáles
+    /// están en curso ("Mis materias") y cuáles fueron aprobadas.
+    /// </summary>
+    [HttpGet("all")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<SubjectDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<SubjectDto>>> GetAllSubjects(
+        CancellationToken cancellationToken)
+    {
+        var subjects = await _subjectService.GetAllSubjectsAsync(
+            User.GetUserIdOrNull(),
+            cancellationToken);
+
+        return Ok(subjects);
+    }
+
     /// <summary>Lista las unidades temáticas de una materia.</summary>
     [HttpGet("{id:guid}/units")]
     [AllowAnonymous]
@@ -75,7 +92,10 @@ public class SubjectsController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Marca la materia como aprobada y guarda la nota final.</summary>
+    /// <summary>
+    /// Marca la materia como aprobada, con o sin nota final. Si ya estaba aprobada,
+    /// actualiza la nota sin desaprobar la materia.
+    /// </summary>
     [HttpPut("{id:guid}/approval")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -95,7 +115,7 @@ public class SubjectsController : ControllerBase
         return NoContent();
     }
 
-    /// <summary>Elimina la aprobación y la nota de la materia.</summary>
+    /// <summary>Quita la aprobación; la materia queda libre, sin volver a "Mis materias".</summary>
     [HttpDelete("{id:guid}/approval")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

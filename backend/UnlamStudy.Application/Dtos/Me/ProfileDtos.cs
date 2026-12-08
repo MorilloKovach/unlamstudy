@@ -2,6 +2,15 @@ using System.ComponentModel.DataAnnotations;
 
 namespace UnlamStudy.Application.Dtos.Me;
 
+/// <summary>Materia aprobada por el usuario, con su nota final opcional.</summary>
+public record ApprovedSubjectDto(
+    Guid SubjectId,
+    string Name,
+    string Code,
+    int Year,
+    int? Grade,
+    DateTime ApprovedAt);
+
 /// <summary>Perfil del usuario autenticado con sus datos y el resumen de sus aportes.</summary>
 public record UserProfileDto(
     Guid Id,
@@ -13,8 +22,9 @@ public record UserProfileDto(
     int ApprovedContributions,
     int PendingContributions,
     int RejectedContributions,
-    int ApprovedSubjects,
-    double? AverageSubjectGrade);
+    int ApprovedSubjectCount,
+    double? AverageSubjectGrade,
+    IReadOnlyList<ApprovedSubjectDto> ApprovedSubjects);
 
 /// <summary>Datos editables del perfil.</summary>
 public record UpdateProfileRequestDto(

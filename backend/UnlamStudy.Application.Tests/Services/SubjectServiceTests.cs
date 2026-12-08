@@ -157,9 +157,59 @@ public class SubjectServiceTests
         var result = await sut.GetSubjectsByYearAsync(1, userId);
 
         var dto = result.Should().ContainSingle().Subject;
-        dto.IsMine.Should().BeTrue();
+        dto.IsMine.Should().BeFalse();
         dto.IsApproved.Should().BeTrue();
         dto.Grade.Should().Be(9);
+    }
+
+    [Fact]
+    public async Task GetSubjectsByYearAsync_WithApprovedSubjectWithoutGrade_ShouldExposeNoGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        _subjects.Setup(r => r.GetByYearAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { subject });
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        userSubject.MarkApproved(null);
+        _userSubjects.Setup(r => r.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { userSubject });
+
+        var sut = CreateSut();
+
+        var result = await sut.GetSubjectsByYearAsync(1, userId);
+
+        var dto = result.Should().ContainSingle().Subject;
+        dto.IsMine.Should().BeFalse();
+        dto.IsApproved.Should().BeTrue();
+        dto.Grade.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetAllSubjectsAsync_WithUser_ShouldSeparateInProgressAndApproved()
+    {
+        var userId = Guid.NewGuid();
+        var inProgress = BuildSubjectWithUnits(1);
+        var approved = new Subject(Guid.NewGuid(), "Análisis Matemático I", "03622", 1);
+        var free = new Subject(Guid.NewGuid(), "Programación Inicial", "03623", 1);
+        _subjects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { inProgress, approved, free });
+
+        var inProgressRow = new UserSubject(Guid.NewGuid(), userId, inProgress.Id);
+        var approvedRow = new UserSubject(Guid.NewGuid(), userId, approved.Id);
+        approvedRow.MarkApproved(10);
+        _userSubjects.Setup(r => r.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { inProgressRow, approvedRow });
+
+        var sut = CreateSut();
+
+        var result = await sut.GetAllSubjectsAsync(userId);
+
+        result.Single(s => s.Id == inProgress.Id).IsMine.Should().BeTrue();
+        result.Single(s => s.Id == inProgress.Id).IsApproved.Should().BeFalse();
+        result.Single(s => s.Id == approved.Id).IsMine.Should().BeFalse();
+        result.Single(s => s.Id == approved.Id).IsApproved.Should().BeTrue();
+        result.Single(s => s.Id == free.Id).IsMine.Should().BeFalse();
+        result.Single(s => s.Id == free.Id).IsApproved.Should().BeFalse();
     }
 
     [Fact]
@@ -221,6 +271,26 @@ public class SubjectServiceTests
         _userSubjects.Verify(
             r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task AddMySubjectAsync_WhenAlreadyApproved_ShouldThrowWithoutChangingState()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        userSubject.MarkApproved(8);
+        _subjects.Setup(r => r.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _userSubjects.Setup(r => r.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        var act = async () => await sut.AddMySubjectAsync(userId, subject.Id);
+
+        await act.Should().ThrowAsync<DomainException>().WithMessage("*aprobada*");
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -294,7 +364,7 @@ public class SubjectServiceTests
     }
 
     [Fact]
-    public async Task MarkMySubjectApprovedAsync_WhenNotMarked_ShouldAddSubjectWithGrade()
+    public async Task MarkMySubjectApprovedAsync_WhenNotMarked_ShouldAddApprovedSubjectWithGrade()
     {
         var userId = Guid.NewGuid();
         var subject = BuildSubjectWithUnits(1);
@@ -322,7 +392,33 @@ public class SubjectServiceTests
     }
 
     [Fact]
-    public async Task MarkMySubjectApprovedAsync_WhenAlreadyMarked_ShouldUpdateGrade()
+    public async Task MarkMySubjectApprovedAsync_WithoutGrade_ShouldAddApprovedSubjectWithoutGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        _subjects.Setup(r => r.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _userSubjects.Setup(r => r.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserSubject?)null);
+
+        UserSubject? captured = null;
+        _userSubjects
+            .Setup(r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()))
+            .Callback<UserSubject, CancellationToken>((userSubject, _) => captured = userSubject)
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        await sut.MarkMySubjectApprovedAsync(userId, subject.Id, null);
+
+        captured.Should().NotBeNull();
+        captured!.IsApproved.Should().BeTrue();
+        captured.Grade.Should().BeNull();
+        captured.ApprovedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task MarkMySubjectApprovedAsync_WhenInProgress_ShouldConvertToApproved()
     {
         var userId = Guid.NewGuid();
         var subject = BuildSubjectWithUnits(1);
@@ -336,7 +432,33 @@ public class SubjectServiceTests
 
         await sut.MarkMySubjectApprovedAsync(userId, subject.Id, 10);
 
+        userSubject.IsApproved.Should().BeTrue();
         userSubject.Grade.Should().Be(10);
+        _userSubjects.Verify(
+            r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkMySubjectApprovedAsync_WhenAlreadyApproved_ShouldUpdateGradeKeepingApprovalDate()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        var approvedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        userSubject.MarkApproved(null, approvedAt);
+        _subjects.Setup(r => r.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _userSubjects.Setup(r => r.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        await sut.MarkMySubjectApprovedAsync(userId, subject.Id, 10);
+
+        userSubject.Grade.Should().Be(10);
+        userSubject.ApprovedAt.Should().Be(approvedAt);
         _userSubjects.Verify(
             r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -357,7 +479,7 @@ public class SubjectServiceTests
     }
 
     [Fact]
-    public async Task ClearMySubjectApprovalAsync_WhenApproved_ShouldClearGradeAndSave()
+    public async Task ClearMySubjectApprovalAsync_WhenApproved_ShouldRemoveRowAndLeaveSubjectFree()
     {
         var userId = Guid.NewGuid();
         var subjectId = Guid.NewGuid();
@@ -370,9 +492,25 @@ public class SubjectServiceTests
 
         await sut.ClearMySubjectApprovalAsync(userId, subjectId);
 
-        userSubject.IsApproved.Should().BeFalse();
-        userSubject.Grade.Should().BeNull();
+        _userSubjects.Verify(r => r.RemoveAsync(userSubject, It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearMySubjectApprovalAsync_WhenApprovedWithoutGrade_ShouldRemoveRow()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subjectId);
+        userSubject.MarkApproved(null);
+        _userSubjects.Setup(r => r.GetAsync(userId, subjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        await sut.ClearMySubjectApprovalAsync(userId, subjectId);
+
+        _userSubjects.Verify(r => r.RemoveAsync(userSubject, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -388,6 +526,9 @@ public class SubjectServiceTests
 
         await sut.ClearMySubjectApprovalAsync(userId, subjectId);
 
+        _userSubjects.Verify(
+            r => r.RemoveAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
+            Times.Never);
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 

@@ -150,6 +150,25 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
 
 ---
 
+## 🎓 Sprint 1.10: Materias aprobadas, notas finales y separación de estados ✅
+**Objetivo:** Separar "Mis materias" de "Materias aprobadas", permitir aprobar cualquier materia con o sin nota y editar la nota desde el perfil sin desaprobar.
+
+> **Estado:** completado. Suite backend: **Domain 212 · Application 131 · Api 69 = 412** (xUnit + FluentAssertions + Moq); frontend: **22 tests** de helpers con Vitest.
+
+* **Backend (Dominio + Aplicación):**
+  - ✅ `UserSubject` representa un único estado: en curso (`ApprovedAt == null`) o aprobada (`ApprovedAt != null`); aprobar sin nota es válido y `IsApproved` depende de `ApprovedAt`.
+  - ✅ `SetGrade` edita la nota de una materia ya aprobada conservando la fecha; desaprobar elimina la fila para que la materia quede libre.
+  - ✅ `GET /api/subjects/all` y mapeo de `IsMine`/`IsApproved` para separar secciones de cualquier año.
+  - ✅ Perfil con `approvedSubjectCount`, `averageSubjectGrade` y listado de aprobadas; el promedio ignora notas nulas.
+  - ✅ Sin migración adicional: `Grade` y `ApprovedAt` ya eran nullable en `AddUserSubjectApproval`.
+* **Frontend (React + TS + Tailwind):**
+  - ✅ Dashboard con "Mis materias" primero, "Materias aprobadas" en una sección secundaria destacada y catálogo libre debajo.
+  - ✅ Menú de tarjetas para aprobar con o sin nota, editar la nota y quitar la aprobación sin entrar al detalle.
+  - ✅ Perfil con listado editable de aprobadas, indicador "Sin nota" y promedio recalculado al instante.
+  - ✅ Helpers de agrupación, filtro, validación de nota y promedio cubiertos con Vitest (`npm run test`).
+
+---
+
 ## 🧠 Sprint 2: Motor de Trivias, Preguntas de Parciales y Reputación
 **Objetivo:** Gamificación inicial e interacción con la base de datos de parciales pasados.
 

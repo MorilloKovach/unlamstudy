@@ -168,7 +168,7 @@ protegidas por cookie, los métodos `POST`, `PUT`, `PATCH` y `DELETE` requieren 
 dotnet test
 ```
 
-Estado actual: **388 tests** (Domain 206 · Application 122 · Api 60), todos pasando.
+Estado actual: **412 tests** (Domain 212 · Application 131 · Api 69), todos pasando.
 
 ## Autenticación
 
@@ -197,12 +197,13 @@ Reglas:
 
 | Método | Ruta | Auth | Descripción |
 | --- | --- | --- | --- |
+| GET | `/api/subjects/all` | Anónimo | Todas las materias del plan; con sesión agrega `isMine`, `isApproved` y `grade` |
 | GET | `/api/subjects?year=1` | Anónimo | Materias del año indicado; con sesión agrega `isMine`, `isApproved` y `grade` |
 | GET | `/api/subjects/{id}/units` | Anónimo | Unidades de una materia |
-| POST | `/api/subjects/{id}/mine` | Cookie + CSRF | Agrega la materia a "Mis materias" del alumno (idempotente) |
+| POST | `/api/subjects/{id}/mine` | Cookie + CSRF | Agrega la materia a "Mis materias" (idempotente; falla si ya está aprobada) |
 | DELETE | `/api/subjects/{id}/mine` | Cookie + CSRF | Quita la materia de "Mis materias" (falla si está aprobada) |
-| PUT | `/api/subjects/{id}/approval` | Cookie + CSRF | Marca la materia como aprobada y guarda la nota (4–10) |
-| DELETE | `/api/subjects/{id}/approval` | Cookie + CSRF | Quita la aprobación y la nota guardada |
+| PUT | `/api/subjects/{id}/approval` | Cookie + CSRF | Marca la materia como aprobada o edita su nota entera opcional (4–10); `grade: null` deja la materia sin nota |
+| DELETE | `/api/subjects/{id}/approval` | Cookie + CSRF | Quita la aprobación; la materia queda libre y no pasa a "Mis materias" |
 | POST | `/api/resources` | Cookie + CSRF | Crea un recurso (link) en estado `Pending` |
 | POST | `/api/resources/notes` | Cookie + CSRF | Crea un apunte Markdown en estado `Pending` |
 | GET | `/api/resources/unit/{unitId}` | Anónimo | Recursos y apuntes `Approved` de una unidad |
@@ -298,11 +299,23 @@ Reglas:
 - `PUT /api/guides/{id}` permite **editar** una guía (por ejemplo, ajustar el resumen) usando el
   JSON canónico que devuelve `GET /api/guides/{id}/source`.
 
-### Mis materias
+### Mis materias y materias aprobadas
 
-- Cada alumno marca materias como **"estoy cursando"** (tabla `UserSubjects`, única por par
-  usuario-materia); el dashboard las muestra primero en la sección **"Mis materias"**.
-- `POST` y `DELETE /api/subjects/{id}/mine` son **idempotentes** y requieren sesión.
+- Cada fila de `UserSubjects` representa **un único estado** por par usuario-materia: en curso
+  (`ApprovedAt == null`) o aprobada (`ApprovedAt != null`). Los estados son excluyentes y una
+  materia aprobada nunca se muestra dentro de "Mis materias".
+- Cualquier materia del plan puede aprobarse **sin haberla agregado antes a "Mis materias"**, por
+  ejemplo materias de años anteriores. `PUT /api/subjects/{id}/approval` acepta `grade: null` o una
+  nota entera de 4 a 10; si la materia ya estaba aprobada, actualiza la nota sin cambiar la fecha de
+  aprobación.
+- Las notas son la nota final de acta de la cursada, independientes de los exámenes y prácticas de
+  la plataforma. El promedio del perfil ignora las materias aprobadas sin nota.
+- `DELETE /api/subjects/{id}/approval` elimina la fila para que la materia quede **libre**: no vuelve
+  automáticamente a "Mis materias".
+- `GET /api/subjects/all` devuelve todo el plan y permite separar "Mis materias", "Materias
+  aprobadas" y el catálogo libre en el dashboard.
+- El perfil incluye `approvedSubjectCount`, `averageSubjectGrade` y `approvedSubjects` (nombre,
+  código, año, nota opcional y fecha de aprobación) para listar y editar notas sin desaprobar.
 
 ## Despliegue en Render
 
@@ -363,7 +376,7 @@ La API incluye un `Dockerfile` en `backend/` y escucha en el puerto que Render i
 Cada capa se desarrolló en ciclos **Red → Green → Refactor**:
 
 ```bash
-dotnet test UnlamStudy.Domain.Tests        # 199 tests
-dotnet test UnlamStudy.Application.Tests   # 111 tests
-dotnet test UnlamStudy.Api.Tests           # 57 tests
+dotnet test UnlamStudy.Domain.Tests        # 212 tests
+dotnet test UnlamStudy.Application.Tests   # 131 tests
+dotnet test UnlamStudy.Api.Tests           # 69 tests
 ```

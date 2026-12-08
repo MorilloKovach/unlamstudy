@@ -46,9 +46,9 @@ public class ProfileService : IProfileService
     {
         var user = await GetUserOrThrowAsync(userId, cancellationToken);
         var submissions = await GetMySubmissionsAsync(userId, cancellationToken);
-        var grades = await GetApprovedGradesAsync(userId, cancellationToken);
+        var approvedSubjects = await GetApprovedSubjectsAsync(userId, cancellationToken);
 
-        return MapProfile(user, submissions, grades);
+        return MapProfile(user, submissions, approvedSubjects);
     }
 
     public async Task<UserProfileDto> UpdateProfileAsync(
@@ -65,8 +65,8 @@ public class ProfileService : IProfileService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var submissions = await GetMySubmissionsAsync(userId, cancellationToken);
-        var grades = await GetApprovedGradesAsync(userId, cancellationToken);
-        return MapProfile(user, submissions, grades);
+        var approvedSubjects = await GetApprovedSubjectsAsync(userId, cancellationToken);
+        return MapProfile(user, submissions, approvedSubjects);
     }
 
     public async Task ChangePasswordAsync(
@@ -179,27 +179,62 @@ public class ProfileService : IProfileService
         await _userRepository.GetByIdAsync(userId, cancellationToken)
         ?? throw new KeyNotFoundException("No se encontró el usuario autenticado.");
 
-    private async Task<IReadOnlyList<int>> GetApprovedGradesAsync(
+    private async Task<IReadOnlyList<ApprovedSubjectDto>> GetApprovedSubjectsAsync(
         Guid userId,
-        CancellationToken cancellationToken) =>
-        (await _userSubjectRepository.GetByUserAsync(userId, cancellationToken))
-            .Where(userSubject => userSubject.Grade.HasValue)
-            .Select(userSubject => userSubject.Grade!.Value)
+        CancellationToken cancellationToken)
+    {
+        var approved = (await _userSubjectRepository.GetByUserAsync(userId, cancellationToken))
+            .Where(userSubject => userSubject.IsApproved)
             .ToList();
+
+        if (approved.Count == 0)
+        {
+            return Array.Empty<ApprovedSubjectDto>();
+        }
+
+        var subjects = await _subjectRepository.GetAllAsync(cancellationToken);
+        var subjectById = subjects.ToDictionary(subject => subject.Id);
+
+        return approved
+            .Where(userSubject => subjectById.ContainsKey(userSubject.SubjectId))
+            .Select(userSubject =>
+            {
+                var subject = subjectById[userSubject.SubjectId];
+                return new ApprovedSubjectDto(
+                    subject.Id,
+                    subject.Name,
+                    subject.Code,
+                    subject.Year,
+                    userSubject.Grade,
+                    userSubject.ApprovedAt!.Value);
+            })
+            .OrderByDescending(subject => subject.ApprovedAt)
+            .ThenBy(subject => subject.Name)
+            .ToList();
+    }
 
     private static UserProfileDto MapProfile(
         User user,
         MySubmissionsDto submissions,
-        IReadOnlyList<int> approvedGrades) => new(
-        user.Id,
-        user.Email,
-        user.FullName,
-        user.Role.ToString(),
-        user.ReputationPoints,
-        user.CreatedAt,
-        submissions.Approved,
-        submissions.Pending,
-        submissions.Rejected,
-        approvedGrades.Count,
-        approvedGrades.Count == 0 ? null : Math.Round(approvedGrades.Average(), 2));
+        IReadOnlyList<ApprovedSubjectDto> approvedSubjects)
+    {
+        var grades = approvedSubjects
+            .Where(subject => subject.Grade.HasValue)
+            .Select(subject => subject.Grade!.Value)
+            .ToList();
+
+        return new UserProfileDto(
+            user.Id,
+            user.Email,
+            user.FullName,
+            user.Role.ToString(),
+            user.ReputationPoints,
+            user.CreatedAt,
+            submissions.Approved,
+            submissions.Pending,
+            submissions.Rejected,
+            approvedSubjects.Count,
+            grades.Count == 0 ? null : Math.Round(grades.Average(), 2),
+            approvedSubjects);
+    }
 }

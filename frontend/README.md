@@ -48,6 +48,7 @@ Otros scripts:
 npm run build    # tsc -b && vite build
 npm run preview  # sirve el build de producción
 npm run lint     # oxlint
+npm run test     # Vitest (helpers de materias, notas y promedio)
 ```
 
 ## Estructura
@@ -72,7 +73,7 @@ src/
 | `/` | Público | Redirige a `/dashboard` |
 | `/login` | Público | Inicio de sesión |
 | `/register` | Público | Registro (solo `@alumno.unlam.edu.ar`) |
-| `/dashboard` | Público | Materias de 1er año |
+| `/dashboard` | Público | Materias de todos los años; con sesión separa "Mis materias", aprobadas y catálogo |
 | `/subjects/:subjectId` | Público | Unidades, apuntes aprobados, guías y exámenes de la materia |
 | `/exams/:examId` | Público | Rendir un examen completo |
 | `/guides/:guideId` | Público | Estudiar una guía (lectura + rondas por tema) |
@@ -83,6 +84,16 @@ src/
 | `/guides/import` | Autenticado | Importar una guía de estudio desde JSON |
 | `/moderation` | Moderator / Admin | Aprobar o rechazar recursos, propuestas de apuntes, exámenes y guías |
 | `/guides/:guideId/edit` | Moderator / Admin | Editar el JSON de una guía existente |
+
+## Materias y notas finales
+
+- Las tarjetas del dashboard permiten agregar la materia a "Mis materias", marcarla como aprobada
+  con o sin nota, editar la nota y quitar la aprobación desde el menú de tres puntos.
+- "Mis materias" tiene prioridad visual; las materias aprobadas se muestran en una sección aparte y
+  nunca se mezclan con las que están en curso.
+- La nota final es un entero opcional de 4 a 10. Una materia aprobada sin nota no suma al promedio.
+- El perfil lista las materias aprobadas con su nota o el indicador "Sin nota" y permite editarla
+  sin desaprobar la materia.
 
 ## Apuntes colaborativos
 

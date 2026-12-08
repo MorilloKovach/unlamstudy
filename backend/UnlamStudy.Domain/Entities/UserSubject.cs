@@ -3,9 +3,10 @@ using UnlamStudy.Domain.Exceptions;
 namespace UnlamStudy.Domain.Entities;
 
 /// <summary>
-/// Materia que un usuario marcó como "estoy cursando". Le permite destacarla
-/// primero en su listado personal ("Mis materias") y, cuando la aprueba,
-/// guardar la nota obtenida para calcular su promedio.
+/// Materia que un usuario marcó como "estoy cursando" o como aprobada. Ambos
+/// estados son excluyentes: una materia aprobada no se muestra como cursando y,
+/// si se quita la aprobación, la materia queda libre sin volver a cursando.
+/// La nota final es opcional; cuando existe, se usa para calcular el promedio.
 /// </summary>
 public class UserSubject
 {
@@ -20,14 +21,14 @@ public class UserSubject
 
     public DateTime CreatedAt { get; private set; }
 
-    /// <summary>Nota final con la que se aprobó la materia, o null si sigue pendiente.</summary>
+    /// <summary>Nota final entera con la que se aprobó la materia, o null si aún no se cargó.</summary>
     public int? Grade { get; private set; }
 
-    /// <summary>Fecha en la que se registró la aprobación, o null si sigue pendiente.</summary>
+    /// <summary>Fecha en la que se registró la aprobación, o null si la materia está pendiente o en curso.</summary>
     public DateTime? ApprovedAt { get; private set; }
 
-    /// <summary>Indica si la materia fue marcada como aprobada.</summary>
-    public bool IsApproved => Grade.HasValue;
+    /// <summary>Indica si la materia fue marcada como aprobada, haya nota o no.</summary>
+    public bool IsApproved => ApprovedAt.HasValue;
 
     // Constructor requerido por EF Core.
     private UserSubject()
@@ -57,14 +58,13 @@ public class UserSubject
         CreatedAt = createdAt ?? DateTime.UtcNow;
     }
 
-    /// <summary>Marca la materia como aprobada con la nota final obtenida.</summary>
-    public void MarkApproved(int grade, DateTime? approvedAt = null)
+    /// <summary>
+    /// Marca la materia como aprobada. La nota es opcional: puede cargarse ahora
+    /// o más adelante mediante <see cref="SetGrade"/>.
+    /// </summary>
+    public void MarkApproved(int? grade = null, DateTime? approvedAt = null)
     {
-        if (grade is < MinimumApprovedGrade or > MaximumGrade)
-        {
-            throw new DomainException(
-                $"La nota debe estar entre {MinimumApprovedGrade} y {MaximumGrade}.");
-        }
+        EnsureValidGrade(grade);
 
         var timestamp = approvedAt ?? DateTime.UtcNow;
         if (timestamp.Kind != DateTimeKind.Utc)
@@ -76,10 +76,27 @@ public class UserSubject
         ApprovedAt = timestamp;
     }
 
-    /// <summary>Vuelve la materia al estado pendiente y elimina la nota guardada.</summary>
-    public void ClearApproval()
+    /// <summary>
+    /// Actualiza la nota final de una materia ya aprobada sin modificar la fecha
+    /// de aprobación. Permite dejarla sin nota pasando <c>null</c>.
+    /// </summary>
+    public void SetGrade(int? grade)
     {
-        Grade = null;
-        ApprovedAt = null;
+        if (!IsApproved)
+        {
+            throw new DomainException("La materia todavía no está marcada como aprobada.");
+        }
+
+        EnsureValidGrade(grade);
+        Grade = grade;
+    }
+
+    private static void EnsureValidGrade(int? grade)
+    {
+        if (grade is not null && grade is < MinimumApprovedGrade or > MaximumGrade)
+        {
+            throw new DomainException(
+                $"La nota debe ser un número entero entre {MinimumApprovedGrade} y {MaximumGrade}.");
+        }
     }
 }

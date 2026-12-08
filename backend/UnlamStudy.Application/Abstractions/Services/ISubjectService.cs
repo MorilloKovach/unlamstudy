@@ -14,6 +14,14 @@ public interface ISubjectService
         Guid? userId = null,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Lista todas las materias del plan. Si se indica <paramref name="userId"/>,
+    /// marca cuáles están en curso y cuáles fueron aprobadas.
+    /// </summary>
+    Task<IReadOnlyList<SubjectDto>> GetAllSubjectsAsync(
+        Guid? userId = null,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<UnitDto>> GetUnitsBySubjectAsync(Guid subjectId, CancellationToken cancellationToken = default);
 
     /// <summary>Agrega la materia a "Mis materias" del usuario (operación idempotente).</summary>
@@ -23,16 +31,19 @@ public interface ISubjectService
     Task RemoveMySubjectAsync(Guid userId, Guid subjectId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Marca la materia como aprobada con su nota final. Si el usuario todavía no
-    /// la tenía en "Mis materias", la agrega automáticamente.
+    /// Marca la materia como aprobada, con o sin nota final. No hace falta que la
+    /// materia esté antes en "Mis materias". Si ya estaba aprobada, actualiza la nota.
     /// </summary>
     Task MarkMySubjectApprovedAsync(
         Guid userId,
         Guid subjectId,
-        int grade,
+        int? grade,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Elimina la aprobación y la nota de una materia del usuario.</summary>
+    /// <summary>
+    /// Elimina la aprobación. La materia queda libre: no pasa automáticamente a
+    /// "Mis materias" y debe agregarse explícitamente si se vuelve a cursar.
+    /// </summary>
     Task ClearMySubjectApprovalAsync(
         Guid userId,
         Guid subjectId,

@@ -202,7 +202,7 @@ public class DiscoveryService : IDiscoveryService
         if (userId is not null)
         {
             userSubject = await _userSubjectRepository.GetAsync(userId.Value, subjectId, cancellationToken);
-            isMine = userSubject is not null;
+            isMine = userSubject is not null && !userSubject.IsApproved;
 
             var guideIds = guides.Select(guide => guide.Id).ToHashSet();
             var examIds = exams.Select(exam => exam.Id).ToHashSet();

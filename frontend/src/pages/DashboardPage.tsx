@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getMyActivity } from '../api/me'
-import { addMySubject, getSubjectsByYear, removeMySubject } from '../api/subjects'
+import {
+  addMySubject,
+  clearSubjectApproval,
+  getAllSubjects,
+  markSubjectApproved,
+  removeMySubject,
+} from '../api/subjects'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
 import { SubjectCard } from '../components/subjects/SubjectCard'
@@ -10,11 +16,14 @@ import {
   BookOpenIcon,
   ClipboardCheckIcon,
   FileTextIcon,
+  MedalIcon,
+  SearchIcon,
   StarIcon,
   TargetIcon,
 } from '../components/ui/Icons'
 import { ProgressBar, StatCard } from '../components/ui/StatCard'
 import { useToast } from '../components/ui/toastContext'
+import { averageSubjectGrade, filterSubjects, groupSubjects } from '../lib/subjects'
 import type { MyActivity, Subject } from '../types/api'
 
 const todayLabel = new Date().toLocaleDateString('es-AR', {
@@ -37,7 +46,7 @@ export function DashboardPage() {
 
     const load = async () => {
       const [subjectsResult, activityResult] = await Promise.allSettled([
-        getSubjectsByYear(1),
+        getAllSubjects(),
         isAuthenticated ? getMyActivity() : Promise.resolve(null),
       ])
 
@@ -65,40 +74,72 @@ export function DashboardPage() {
 
   const handleToggleMine = useCallback(
     async (subject: Subject) => {
-      try {
-        if (subject.isMine) {
-          await removeMySubject(subject.id)
-          showToast('info', `Quitaste ${subject.name} de tus materias.`)
-        } else {
-          await addMySubject(subject.id)
-          showToast('success', `Agregaste ${subject.name} a tus materias.`)
-        }
-        setSubjects((current) =>
-          current.map((item) =>
-            item.id === subject.id ? { ...item, isMine: !subject.isMine } : item,
-          ),
-        )
-      } catch (cause) {
-        showToast(
-          'error',
-          cause instanceof Error ? cause.message : 'No se pudo actualizar tus materias.',
-        )
+      if (subject.isApproved) {
+        throw new Error('La materia ya está aprobada. Quitá la aprobación si querés cursarla.')
       }
+
+      if (subject.isMine) {
+        await removeMySubject(subject.id)
+        showToast('info', `Quitaste ${subject.name} de tus materias.`)
+      } else {
+        await addMySubject(subject.id)
+        showToast('success', `Agregaste ${subject.name} a tus materias.`)
+      }
+
+      setSubjects((current) =>
+        current.map((item) =>
+          item.id === subject.id ? { ...item, isMine: !subject.isMine } : item,
+        ),
+      )
     },
     [showToast],
   )
 
-  const filtered = useMemo(() => {
-    const term = filter.trim().toLowerCase()
-    if (!term) return subjects
-    return subjects.filter(
-      (subject) =>
-        subject.name.toLowerCase().includes(term) || subject.code.toLowerCase().includes(term),
-    )
-  }, [filter, subjects])
+  const handleMarkApproved = useCallback(
+    async (subject: Subject, grade: number | null) => {
+      await markSubjectApproved(subject.id, grade)
+      setSubjects((current) =>
+        current.map((item) =>
+          item.id === subject.id
+            ? { ...item, isMine: false, isApproved: true, grade }
+            : item,
+        ),
+      )
+      showToast(
+        'success',
+        grade === null
+          ? `Marcaste ${subject.name} como aprobada sin nota.`
+          : `Marcaste ${subject.name} como aprobada con nota ${grade}.`,
+      )
+    },
+    [showToast],
+  )
 
-  const mySubjects = filtered.filter((subject) => subject.isMine)
-  const otherSubjects = filtered.filter((subject) => !subject.isMine)
+  const handleClearApproval = useCallback(
+    async (subject: Subject) => {
+      await clearSubjectApproval(subject.id)
+      setSubjects((current) =>
+        current.map((item) =>
+          item.id === subject.id
+            ? { ...item, isMine: false, isApproved: false, grade: null }
+            : item,
+        ),
+      )
+      showToast(
+        'info',
+        `${subject.name} quedó libre. Agregala a "Mis materias" si la volvés a cursar.`,
+      )
+    },
+    [showToast],
+  )
+
+  const filtered = useMemo(() => filterSubjects(subjects, filter), [filter, subjects])
+  const { inProgress, approved, catalog } = useMemo(() => groupSubjects(filtered), [filtered])
+  const approvedAverage = useMemo(
+    () => averageSubjectGrade(subjects.filter((subject) => subject.isApproved)),
+    [subjects],
+  )
+  const searching = filter.trim().length > 0
   const summary = activity?.summary
 
   return (
@@ -109,7 +150,7 @@ export function DashboardPage() {
             {todayLabel}
           </p>
           <h1 className="page-title mt-1">
-            {isAuthenticated ? `Hola, ${user?.fullName.split(/\s+/)[0] ?? ''}` : 'Materias de primer año'}
+            {isAuthenticated ? `Hola, ${user?.fullName.split(/\s+/)[0] ?? ''}` : 'Materias de la carrera'}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Ingeniería en Informática · UNLaM
@@ -215,22 +256,24 @@ export function DashboardPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="section-title">
-              {isAuthenticated && mySubjects.length > 0 ? 'Mis materias' : 'Todas las materias'}
+              {isAuthenticated ? 'Mis materias' : 'Materias de la carrera'}
             </h2>
-            <p className="text-sm text-slate-500">Elegí una materia para ver apuntes, guías y exámenes.</p>
+            <p className="text-sm text-slate-500">
+              {isAuthenticated
+                ? 'Las materias que estás cursando tienen prioridad. Las aprobadas están en la sección siguiente.'
+                : 'Elegí una materia para ver apuntes, guías y exámenes.'}
+            </p>
           </div>
 
           <div className="relative w-full sm:w-64">
             <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
-              <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
-                <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clipRule="evenodd" />
-              </svg>
+              <SearchIcon className="h-4 w-4" />
             </span>
             <input
               type="search"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filtrar materias…"
+              placeholder="Filtrar por nombre o código…"
               className="input pl-9"
               aria-label="Filtrar materias"
             />
@@ -247,50 +290,156 @@ export function DashboardPage() {
 
         {!loading && filtered.length === 0 && (
           <Alert variant="info">
-            {filter ? 'No hay materias que coincidan con tu búsqueda.' : 'Todavía no hay materias cargadas.'}
+            {searching ? 'No hay materias que coincidan con tu búsqueda.' : 'Todavía no hay materias cargadas.'}
           </Alert>
         )}
 
-        {!loading && filtered.length > 0 && (
-          <>
-            {isAuthenticated && mySubjects.length > 0 && (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {mySubjects.map((subject) => (
-                  <SubjectCard
-                    key={subject.id}
-                    subject={subject}
-                    showMenu={isAuthenticated}
-                    onToggleMine={handleToggleMine}
-                  />
-                ))}
+        {!loading && filtered.length > 0 && !isAuthenticated && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {catalog.map((subject) => (
+              <SubjectCard
+                key={subject.id}
+                subject={subject}
+                showMenu={false}
+                onToggleMine={handleToggleMine}
+                onMarkApproved={handleMarkApproved}
+                onClearApproval={handleClearApproval}
+              />
+            ))}
+          </div>
+        )}
+
+        {!loading && filtered.length > 0 && isAuthenticated && (
+          <div className="space-y-8">
+            {(!searching || inProgress.length > 0) && (
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                      En curso
+                    </h3>
+                    <span className="badge bg-emerald-50 text-emerald-700">
+                      {inProgress.length} {inProgress.length === 1 ? 'materia' : 'materias'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">Tu vista principal</p>
+                </div>
+
+                {inProgress.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-6 text-center">
+                    <p className="text-sm font-medium text-slate-700">
+                      Todavía no marcaste materias en curso.
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Usá el menú de cada tarjeta para agregarlas a “Mis materias”.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {inProgress.map((subject) => (
+                      <SubjectCard
+                        key={subject.id}
+                        subject={subject}
+                        showMenu
+                        onToggleMine={handleToggleMine}
+                        onMarkApproved={handleMarkApproved}
+                        onClearApproval={handleClearApproval}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            {isAuthenticated && mySubjects.length > 0 && otherSubjects.length > 0 && (
-              <h3 className="mb-3 mt-8 text-sm font-semibold uppercase tracking-wide text-slate-400">
-                Otras materias
-              </h3>
+            {(!searching || approved.length > 0) && (
+              <div className="rounded-2xl border border-sky-100 bg-sky-50/30 p-4 sm:p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+                      <MedalIcon className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-sky-800">
+                        Materias aprobadas
+                      </h3>
+                      <p className="text-xs text-sky-700/70">
+                        {approvedAverage === null
+                          ? 'Todavía no cargaste notas finales.'
+                          : `Promedio ${approvedAverage.toLocaleString('es-AR', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })} · Las materias sin nota no promedian.`}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="badge bg-white text-sky-700 ring-1 ring-sky-100">
+                    {approved.length} {approved.length === 1 ? 'materia' : 'materias'}
+                  </span>
+                </div>
+
+                {approved.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-sky-200 bg-white/70 px-5 py-6 text-center">
+                    <p className="text-sm font-medium text-slate-700">
+                      Todavía no tenés materias aprobadas.
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      Podés aprobar cualquier materia desde el menú de su tarjeta, con o sin nota.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {approved.map((subject) => (
+                      <SubjectCard
+                        key={subject.id}
+                        subject={subject}
+                        showMenu
+                        onToggleMine={handleToggleMine}
+                        onMarkApproved={handleMarkApproved}
+                        onClearApproval={handleClearApproval}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
-            {(!isAuthenticated || mySubjects.length === 0) && (
-              <p className="mb-3 text-xs text-slate-500">
-                {isAuthenticated
-                  ? 'Marcá tus materias desde el menú de cada tarjeta para verlas primero.'
-                  : 'Ingresá para marcar las materias que estás cursando.'}
-              </p>
-            )}
+            {(!searching || catalog.length > 0) && (
+              <div>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                      Explorar materias
+                    </h3>
+                    <span className="badge bg-slate-100 text-slate-600">
+                      {catalog.length} {catalog.length === 1 ? 'materia' : 'materias'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400">
+                    Aprobalas o agregalas a “Mis materias” desde su menú.
+                  </p>
+                </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {(isAuthenticated && mySubjects.length > 0 ? otherSubjects : filtered).map((subject) => (
-                <SubjectCard
-                  key={subject.id}
-                  subject={subject}
-                  showMenu={isAuthenticated}
-                  onToggleMine={handleToggleMine}
-                />
-              ))}
-            </div>
-          </>
+                {catalog.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-6 text-center text-sm text-slate-500">
+                    Ya marcaste todas las materias del plan.
+                  </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {catalog.map((subject) => (
+                      <SubjectCard
+                        key={subject.id}
+                        subject={subject}
+                        showMenu
+                        onToggleMine={handleToggleMine}
+                        onMarkApproved={handleMarkApproved}
+                        onClearApproval={handleClearApproval}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         )}
       </section>
 

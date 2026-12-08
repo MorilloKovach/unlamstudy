@@ -67,11 +67,14 @@ export interface Subject {
   code: string
   year: number
   units: Unit[]
-  /** Indica si el usuario autenticado la marcó como "estoy cursando". */
+  /**
+   * Indica si el usuario autenticado la está cursando. Nunca es `true` para
+   * una materia aprobada: ambos estados son excluyentes.
+   */
   isMine: boolean
-  /** Indica si el usuario autenticado la marcó como aprobada. */
+  /** Indica si el usuario autenticado la marcó como aprobada, con o sin nota. */
   isApproved: boolean
-  /** Nota final con la que se aprobó la materia, si corresponde. */
+  /** Nota final entera de 4 a 10, o `null` si está aprobada sin nota. */
   grade: number | null
 }
 
@@ -338,6 +341,16 @@ export interface GuideCheckResult {
 /* Perfil, actividad, descubrimiento y moderación                             */
 /* -------------------------------------------------------------------------- */
 
+export interface ApprovedSubject {
+  subjectId: string
+  name: string
+  code: string
+  year: number
+  /** Nota final entera de 4 a 10, o `null` si todavía no se cargó. */
+  grade: number | null
+  approvedAt: string
+}
+
 export interface UserProfile {
   id: string
   email: string
@@ -348,8 +361,9 @@ export interface UserProfile {
   approvedContributions: number
   pendingContributions: number
   rejectedContributions: number
-  approvedSubjects: number
+  approvedSubjectCount: number
   averageSubjectGrade: number | null
+  approvedSubjects: ApprovedSubject[]
 }
 
 export interface UpdateProfileRequest {
@@ -472,8 +486,10 @@ export interface SubjectOverview {
   name: string
   code: string
   year: number
+  /** `true` solo si la materia está en curso; las aprobadas lo tienen en `false`. */
   isMine: boolean
   isApproved: boolean
+  /** Nota final de 4 a 10, o `null` si está aprobada sin nota. */
   grade: number | null
   resourceCount: number
   examCount: number

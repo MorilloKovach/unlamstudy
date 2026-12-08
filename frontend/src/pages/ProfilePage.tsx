@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { changePassword, getMyActivity, getMySubmissions, getProfile, updateProfile } from '../api/me'
+import { clearSubjectApproval, markSubjectApproved } from '../api/subjects'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
 import { EmptyState, ListSkeleton, Skeleton } from '../components/ui/Feedback'
@@ -15,7 +16,19 @@ import {
 import { ProgressBar, StatCard } from '../components/ui/StatCard'
 import { useToast } from '../components/ui/toastContext'
 import { formatDate, resourceStatusLabels } from '../lib/format'
-import type { MyActivity, MySubmissions, SubmissionKind, UserProfile } from '../types/api'
+import {
+  averageSubjectGrade,
+  parseGradeInput,
+  setApprovedSubjectGrade,
+  SUBJECT_GRADES,
+} from '../lib/subjects'
+import type {
+  ApprovedSubject,
+  MyActivity,
+  MySubmissions,
+  SubmissionKind,
+  UserProfile,
+} from '../types/api'
 
 type Tab = 'summary' | 'submissions' | 'account'
 
@@ -76,6 +89,35 @@ export function ProfilePage() {
     setProfile(updated)
     void refreshProfile().catch(() => undefined)
     showToast('success', 'Tus datos se actualizaron correctamente.')
+  }
+
+  const handleGradeUpdated = (subjectId: string, grade: number | null) => {
+    setProfile((current) => {
+      if (!current) return current
+
+      const approvedSubjects = setApprovedSubjectGrade(current.approvedSubjects, subjectId, grade)
+      return {
+        ...current,
+        approvedSubjects,
+        averageSubjectGrade: averageSubjectGrade(approvedSubjects),
+      }
+    })
+  }
+
+  const handleApprovalRemoved = (subjectId: string) => {
+    setProfile((current) => {
+      if (!current) return current
+
+      const approvedSubjects = current.approvedSubjects.filter(
+        (subject) => subject.subjectId !== subjectId,
+      )
+      return {
+        ...current,
+        approvedSubjects,
+        approvedSubjectCount: approvedSubjects.length,
+        averageSubjectGrade: averageSubjectGrade(approvedSubjects),
+      }
+    })
   }
 
   if (loading) {
@@ -144,8 +186,8 @@ export function ProfilePage() {
                     })}
               </p>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600">
-                Promedio · {profile.approvedSubjects}{' '}
-                {profile.approvedSubjects === 1 ? 'materia' : 'materias'}
+                Promedio · {profile.approvedSubjectCount}{' '}
+                {profile.approvedSubjectCount === 1 ? 'materia' : 'materias'}
               </p>
             </div>
           </div>
@@ -168,7 +210,14 @@ export function ProfilePage() {
       </div>
 
       <div className="animate-fade-in">
-        {tab === 'summary' && <SummaryTab activity={activity} />}
+        {tab === 'summary' && (
+          <SummaryTab
+            activity={activity}
+            profile={profile}
+            onGradeUpdated={handleGradeUpdated}
+            onApprovalRemoved={handleApprovalRemoved}
+          />
+        )}
         {tab === 'submissions' && <SubmissionsTab submissions={submissions} />}
         {tab === 'account' && <AccountTab profile={profile} onSaved={handleProfileSaved} />}
       </div>
@@ -176,11 +225,35 @@ export function ProfilePage() {
   )
 }
 
-function SummaryTab({ activity }: { activity: MyActivity | null }) {
-  if (!activity) {
-    return <Alert variant="info">Todavía no pudimos cargar tu actividad.</Alert>
-  }
+function SummaryTab({
+  activity,
+  profile,
+  onGradeUpdated,
+  onApprovalRemoved,
+}: {
+  activity: MyActivity | null
+  profile: UserProfile
+  onGradeUpdated: (subjectId: string, grade: number | null) => void
+  onApprovalRemoved: (subjectId: string) => void
+}) {
+  return (
+    <div className="space-y-6">
+      <ApprovedSubjectsCard
+        profile={profile}
+        onGradeUpdated={onGradeUpdated}
+        onApprovalRemoved={onApprovalRemoved}
+      />
 
+      {activity ? (
+        <ActivityDetails activity={activity} />
+      ) : (
+        <Alert variant="info">Todavía no pudimos cargar tu actividad.</Alert>
+      )}
+    </div>
+  )
+}
+
+function ActivityDetails({ activity }: { activity: MyActivity }) {
   const { summary, recent, subjects } = activity
 
   return (
@@ -292,6 +365,180 @@ function SummaryTab({ activity }: { activity: MyActivity | null }) {
         </section>
       </div>
     </div>
+  )
+}
+
+function ApprovedSubjectsCard({
+  profile,
+  onGradeUpdated,
+  onApprovalRemoved,
+}: {
+  profile: UserProfile
+  onGradeUpdated: (subjectId: string, grade: number | null) => void
+  onApprovalRemoved: (subjectId: string) => void
+}) {
+  const formattedAverage =
+    profile.averageSubjectGrade === null
+      ? '—'
+      : profile.averageSubjectGrade.toLocaleString('es-AR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+
+  return (
+    <section className="card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="section-title">Materias aprobadas</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Notas finales de acta, con o sin nota cargada. Podés editarlas sin desaprobar la materia.
+          </p>
+        </div>
+        <div className="rounded-xl bg-sky-50 px-4 py-2 text-center">
+          <p className="text-xl font-bold text-sky-700">{formattedAverage}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600">
+            Promedio · {profile.approvedSubjectCount}{' '}
+            {profile.approvedSubjectCount === 1 ? 'materia' : 'materias'}
+          </p>
+        </div>
+      </div>
+
+      {profile.approvedSubjects.length === 0 ? (
+        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+          Todavía no marcaste materias aprobadas. Podés hacerlo desde el menú de cada materia
+          en el dashboard.
+        </div>
+      ) : (
+        <ul className="mt-4 divide-y divide-slate-100">
+          {profile.approvedSubjects.map((subject) => (
+            <ApprovedSubjectRow
+              key={subject.subjectId}
+              subject={subject}
+              onGradeUpdated={onGradeUpdated}
+              onApprovalRemoved={onApprovalRemoved}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function ApprovedSubjectRow({
+  subject,
+  onGradeUpdated,
+  onApprovalRemoved,
+}: {
+  subject: ApprovedSubject
+  onGradeUpdated: (subjectId: string, grade: number | null) => void
+  onApprovalRemoved: (subjectId: string) => void
+}) {
+  const { showToast } = useToast()
+  const [grade, setGrade] = useState(subject.grade?.toString() ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const parsed = parseGradeInput(grade)
+  const unchanged = parsed.ok && parsed.grade === subject.grade
+
+  const handleSave = async () => {
+    if (!parsed.ok) {
+      setError(parsed.error)
+      return
+    }
+
+    setError(null)
+    setSaving(true)
+    try {
+      await markSubjectApproved(subject.subjectId, parsed.grade)
+      onGradeUpdated(subject.subjectId, parsed.grade)
+      showToast(
+        'success',
+        parsed.grade === null
+          ? `${subject.name} quedó aprobada sin nota.`
+          : `Guardamos la nota ${parsed.grade} de ${subject.name}.`,
+      )
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo actualizar la nota.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleRemove = async () => {
+    setError(null)
+    setSaving(true)
+    try {
+      await clearSubjectApproval(subject.subjectId)
+      onApprovalRemoved(subject.subjectId)
+      showToast('info', `Quitaste ${subject.name} de tus materias aprobadas.`)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo quitar la aprobación.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <li className="py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="badge bg-slate-100 text-slate-600">{subject.code}</span>
+            <span className="text-xs text-slate-400">Año {subject.year}</span>
+            {subject.grade === null ? (
+              <span className="badge bg-amber-50 text-amber-700">Sin nota</span>
+            ) : (
+              <span className="badge bg-sky-50 text-sky-700">Nota {subject.grade}</span>
+            )}
+          </div>
+          <Link
+            to={`/subjects/${subject.subjectId}`}
+            className="mt-1 block truncate text-sm font-semibold text-slate-800 hover:text-brand-700"
+          >
+            {subject.name}
+          </Link>
+          <p className="text-xs text-slate-400">Aprobada el {formatDate(subject.approvedAt)}</p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor={`approved-grade-${subject.subjectId}`}>
+            Nota final de {subject.name}
+          </label>
+          <select
+            id={`approved-grade-${subject.subjectId}`}
+            value={grade}
+            onChange={(event) => setGrade(event.target.value)}
+            disabled={saving}
+            className="input h-9 w-28 py-1 text-sm"
+          >
+            <option value="">Sin nota</option>
+            {SUBJECT_GRADES.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving || unchanged}
+            className="btn btn-primary btn-sm"
+          >
+            {saving ? 'Guardando…' : 'Guardar'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleRemove()}
+            disabled={saving}
+            className="btn btn-secondary btn-sm text-red-600"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+    </li>
   )
 }
 

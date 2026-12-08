@@ -20,6 +20,7 @@ import {
   ShuffleIcon,
 } from '../components/ui/Icons'
 import { examTypeLabels, formatDate, resourceTypeLabels } from '../lib/format'
+import { parseGradeInput, SUBJECT_GRADES } from '../lib/subjects'
 import type {
   ExamSummary,
   GuideSummary,
@@ -131,7 +132,7 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
               <span className="badge bg-white text-slate-600 ring-1 ring-slate-200">Año {subject.year}</span>
               {subject.isApproved ? (
                 <span className="badge bg-sky-50 text-sky-700">
-                  Aprobada · Nota {subject.grade}
+                  Aprobada{subject.grade !== null ? ` · Nota ${subject.grade}` : ' · Sin nota'}
                 </span>
               ) : (
                 subject.isMine && (
@@ -249,19 +250,19 @@ function ApprovalCard({
   const [error, setError] = useState<string | null>(null)
 
   const handleSave = async () => {
-    const value = Number(grade)
-    if (!Number.isInteger(value) || value < 4 || value > 10) {
-      setError('Elegí una nota entre 4 y 10.')
+    const parsed = parseGradeInput(grade)
+    if (!parsed.ok) {
+      setError(parsed.error)
       return
     }
 
     setError(null)
     setSaving(true)
     try {
-      await markSubjectApproved(subject.id, value)
-      onChanged({ isMine: true, isApproved: true, grade: value })
+      await markSubjectApproved(subject.id, parsed.grade)
+      onChanged({ isMine: false, isApproved: true, grade: parsed.grade })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la nota.')
+      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la aprobación.')
     } finally {
       setSaving(false)
     }
@@ -273,7 +274,7 @@ function ApprovalCard({
     try {
       await clearSubjectApproval(subject.id)
       setGrade('')
-      onChanged({ isApproved: false, grade: null })
+      onChanged({ isMine: false, isApproved: false, grade: null })
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'No se pudo quitar la aprobación.')
     } finally {
@@ -285,13 +286,16 @@ function ApprovalCard({
     <section className="card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="section-title">Mi cursada</h2>
+          <h2 className="section-title">Estado de la materia</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Si ya aprobaste la materia, guardá la nota final. La usamos para calcular tu promedio.
+            Marcala como aprobada con o sin nota final. La nota es la del acta de la cursada:
+            es independiente de los exámenes y prácticas de la plataforma.
           </p>
         </div>
         {subject.isApproved && (
-          <span className="badge bg-sky-50 text-sky-700">Aprobada con {subject.grade}</span>
+          <span className="badge bg-sky-50 text-sky-700">
+            Aprobada{subject.grade !== null ? ` · Nota ${subject.grade}` : ' · Sin nota'}
+          </span>
         )}
       </div>
 
@@ -310,23 +314,24 @@ function ApprovalCard({
             id="subject-grade"
             value={grade}
             onChange={(event) => setGrade(event.target.value)}
-            className="input w-32"
+            className="input w-36"
           >
-            <option value="">Elegí…</option>
-            {Array.from({ length: 7 }, (_, index) => index + 4).map((value) => (
+            <option value="">Sin nota</option>
+            {SUBJECT_GRADES.map((value) => (
               <option key={value} value={value}>
                 {value}
               </option>
             ))}
           </select>
+          <p className="mt-1 text-xs text-slate-400">Opcional, entera de 4 a 10.</p>
         </div>
         <button
           type="button"
           onClick={() => void handleSave()}
-          disabled={saving || grade === ''}
+          disabled={saving}
           className="btn btn-primary"
         >
-          {saving ? 'Guardando…' : subject.isApproved ? 'Actualizar nota' : 'Guardar aprobación'}
+          {saving ? 'Guardando…' : subject.isApproved ? 'Actualizar nota' : 'Marcar como aprobada'}
         </button>
         {subject.isApproved && (
           <button

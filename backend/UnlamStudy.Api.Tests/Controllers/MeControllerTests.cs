@@ -45,7 +45,8 @@ public class MeControllerTests
             2,
             3,
             0,
-            null);
+            null,
+            Array.Empty<ApprovedSubjectDto>());
 
         _profileService
             .Setup(service => service.GetProfileAsync(userId, It.IsAny<CancellationToken>()))
@@ -74,7 +75,8 @@ public class MeControllerTests
             2,
             3,
             0,
-            null);
+            null,
+            Array.Empty<ApprovedSubjectDto>());
 
         _profileService
             .Setup(service => service.UpdateProfileAsync(userId, request, It.IsAny<CancellationToken>()))

@@ -46,6 +46,16 @@ public class UserSubjectTests
     }
 
     [Fact]
+    public void NewUserSubject_ShouldNotBeApproved()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        userSubject.IsApproved.Should().BeFalse();
+        userSubject.Grade.Should().BeNull();
+        userSubject.ApprovedAt.Should().BeNull();
+    }
+
+    [Fact]
     public void MarkApproved_WithValidGrade_ShouldStoreGradeAndDate()
     {
         var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
@@ -55,6 +65,19 @@ public class UserSubjectTests
 
         userSubject.IsApproved.Should().BeTrue();
         userSubject.Grade.Should().Be(8);
+        userSubject.ApprovedAt.Should().Be(approvedAt);
+    }
+
+    [Fact]
+    public void MarkApproved_WithoutGrade_ShouldMarkApprovedWithNullGrade()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var approvedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        userSubject.MarkApproved(null, approvedAt);
+
+        userSubject.IsApproved.Should().BeTrue();
+        userSubject.Grade.Should().BeNull();
         userSubject.ApprovedAt.Should().Be(approvedAt);
     }
 
@@ -74,15 +97,51 @@ public class UserSubjectTests
     }
 
     [Fact]
-    public void ClearApproval_ShouldRemoveGradeAndDate()
+    public void SetGrade_WhenApproved_ShouldUpdateGradeKeepingApprovalDate()
     {
         var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        userSubject.MarkApproved(9);
+        var approvedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+        userSubject.MarkApproved(null, approvedAt);
 
-        userSubject.ClearApproval();
+        userSubject.SetGrade(9);
 
-        userSubject.IsApproved.Should().BeFalse();
+        userSubject.Grade.Should().Be(9);
+        userSubject.ApprovedAt.Should().Be(approvedAt);
+    }
+
+    [Fact]
+    public void SetGrade_WithNull_ShouldKeepApprovedWithoutGrade()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        userSubject.MarkApproved(7);
+
+        userSubject.SetGrade(null);
+
+        userSubject.IsApproved.Should().BeTrue();
         userSubject.Grade.Should().BeNull();
-        userSubject.ApprovedAt.Should().BeNull();
+    }
+
+    [Fact]
+    public void SetGrade_WhenNotApproved_ShouldThrowDomainException()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        var act = () => userSubject.SetGrade(8);
+
+        act.Should().Throw<DomainException>();
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(11)]
+    public void SetGrade_WithInvalidGrade_ShouldThrowDomainException(int grade)
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        userSubject.MarkApproved(8);
+
+        var act = () => userSubject.SetGrade(grade);
+
+        act.Should().Throw<DomainException>();
+        userSubject.Grade.Should().Be(8);
     }
 }

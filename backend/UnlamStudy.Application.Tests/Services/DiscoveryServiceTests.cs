@@ -255,6 +255,35 @@ public class DiscoveryServiceTests
     }
 
     [Fact]
+    public async Task GetSubjectOverviewAsync_WhenUserApprovedSubject_ShouldNotMarkItAsInProgress()
+    {
+        var userId = Guid.NewGuid();
+        var subject = new Subject(Guid.NewGuid(), "Programación", "PROG1", 1);
+        _subjects.Setup(repo => repo.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _resources.Setup(repo => repo.GetApprovedBySubjectAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Resource>());
+        _exams.Setup(repo => repo.GetBySubjectAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Exam>());
+        _guides.Setup(repo => repo.GetBySubjectAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<StudyGuide>());
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        userSubject.MarkApproved(null);
+        _userSubjects.Setup(repo => repo.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+        _attempts.Setup(repo => repo.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ExamAttempt>());
+        _completions.Setup(repo => repo.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<GuideCompletion>());
+
+        var result = await CreateSut().GetSubjectOverviewAsync(subject.Id, userId);
+
+        result.IsMine.Should().BeFalse();
+        result.IsApproved.Should().BeTrue();
+        result.Grade.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetSubjectOverviewAsync_WhenSubjectDoesNotExist_ShouldThrow()
     {
         _subjects.Setup(repo => repo.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))

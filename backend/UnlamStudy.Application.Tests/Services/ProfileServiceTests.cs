@@ -73,16 +73,21 @@ public class ProfileServiceTests
     }
 
     [Fact]
-    public async Task GetProfileAsync_ShouldCalculateAverageOfApprovedSubjects()
+    public async Task GetProfileAsync_ShouldListApprovedSubjectsAndCalculateAverage()
     {
         var user = BuildUser();
         _users.Setup(repo => repo.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
         SetupEmptySubmissions();
 
-        var approvedWithEight = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
+        var eightSubject = new Subject(Guid.NewGuid(), "Matemática Discreta", "03621", 1);
+        var nineSubject = new Subject(Guid.NewGuid(), "Análisis Matemático I", "03622", 1);
+        _subjects.Setup(repo => repo.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { eightSubject, nineSubject });
+
+        var approvedWithEight = new UserSubject(Guid.NewGuid(), user.Id, eightSubject.Id);
         approvedWithEight.MarkApproved(8);
-        var approvedWithNine = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
+        var approvedWithNine = new UserSubject(Guid.NewGuid(), user.Id, nineSubject.Id);
         approvedWithNine.MarkApproved(9);
         var pending = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
 
@@ -93,8 +98,61 @@ public class ProfileServiceTests
         var sut = CreateSut();
         var result = await sut.GetProfileAsync(user.Id);
 
-        result.ApprovedSubjects.Should().Be(2);
+        result.ApprovedSubjectCount.Should().Be(2);
         result.AverageSubjectGrade.Should().Be(8.5);
+        result.ApprovedSubjects.Should().HaveCount(2);
+        result.ApprovedSubjects.Should().Contain(subject =>
+            subject.SubjectId == eightSubject.Id &&
+            subject.Name == eightSubject.Name &&
+            subject.Code == eightSubject.Code &&
+            subject.Grade == 8);
+    }
+
+    [Fact]
+    public async Task GetProfileAsync_ShouldIgnoreApprovedSubjectsWithoutGradeInAverage()
+    {
+        var user = BuildUser();
+        _users.Setup(repo => repo.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        SetupEmptySubmissions();
+
+        var gradedSubject = new Subject(Guid.NewGuid(), "Matemática Discreta", "03621", 1);
+        var noGradeSubject = new Subject(Guid.NewGuid(), "Análisis Matemático I", "03622", 1);
+        _subjects.Setup(repo => repo.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { gradedSubject, noGradeSubject });
+
+        var graded = new UserSubject(Guid.NewGuid(), user.Id, gradedSubject.Id);
+        graded.MarkApproved(10);
+        var noGrade = new UserSubject(Guid.NewGuid(), user.Id, noGradeSubject.Id);
+        noGrade.MarkApproved(null);
+
+        _userSubjects
+            .Setup(repo => repo.GetByUserAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { graded, noGrade });
+
+        var sut = CreateSut();
+        var result = await sut.GetProfileAsync(user.Id);
+
+        result.ApprovedSubjectCount.Should().Be(2);
+        result.AverageSubjectGrade.Should().Be(10);
+        result.ApprovedSubjects.Should().Contain(subject =>
+            subject.SubjectId == noGradeSubject.Id && subject.Grade == null);
+    }
+
+    [Fact]
+    public async Task GetProfileAsync_WithoutApprovedSubjects_ShouldReturnNullAverageAndEmptyList()
+    {
+        var user = BuildUser();
+        _users.Setup(repo => repo.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        SetupEmptySubmissions();
+
+        var sut = CreateSut();
+        var result = await sut.GetProfileAsync(user.Id);
+
+        result.ApprovedSubjectCount.Should().Be(0);
+        result.AverageSubjectGrade.Should().BeNull();
+        result.ApprovedSubjects.Should().BeEmpty();
     }
 
     [Fact]
