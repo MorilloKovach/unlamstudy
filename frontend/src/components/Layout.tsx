@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { ProjectDisclaimer } from './ProjectDisclaimer'
 import { Spinner } from './ui/Feedback'
 import { BookOpenIcon, StarIcon } from './ui/Icons'
 
@@ -282,9 +283,12 @@ export function Layout() {
         </div>
 
         <div className="border-t border-slate-100">
-          <div className="container-page flex flex-wrap items-center justify-between gap-2 py-4 text-xs text-slate-500">
-            <span>© {currentYear} UNLaM Study · Proyecto académico</span>
-            <span>Hecho por y para estudiantes</span>
+          <div className="container-page space-y-2 py-4 text-xs text-slate-500">
+            <ProjectDisclaimer />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span>© {currentYear} UNLaM Study · Proyecto académico independiente</span>
+              <span>Hecho por y para estudiantes</span>
+            </div>
           </div>
         </div>
       </footer>

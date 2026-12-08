@@ -4,6 +4,10 @@ Plataforma de estudio para estudiantes de **Ingeniería en Informática de la UN
 Incluye materias, apuntes colaborativos en Markdown, parciales jugables, guías de estudio y
 moderación de contenido.
 
+> UNLaM Study es un proyecto independiente desarrollado por estudiantes para la comunidad de
+> Ingeniería Informática de la UNLaM. **No es un sistema oficial ni está avalado formalmente por la
+> universidad.**
+
 ## Stack
 
 - **Backend:** .NET 10, ASP.NET Core, PostgreSQL + EF Core, BCrypt, JWT en cookie `HttpOnly`.
@@ -70,6 +74,7 @@ El frontend queda en `http://localhost:5173`.
 
 ## Documentación
 
+- [Guía de deploy Render + Vercel](DEPLOY.md)
 - [Backend: configuración, endpoints y despliegue en Render](backend/README.md)
 - [Frontend: autenticación y despliegue en Vercel](frontend/README.md)
 - [Roadmap](ROADMAP.md)
@@ -106,7 +111,7 @@ recibe los datos públicos del usuario y el token CSRF.
 
 - No commitear secretos ni `appsettings.Local.json`.
 - En producción configurar `Jwt__Key`, `Otp__HmacKey`, `ConnectionStrings__DefaultConnection`,
-  credenciales SMTP y `Cors__AllowedOrigins__0`.
+  credenciales SMTP y `Cors__AllowedOrigins` con el dominio exacto de Vercel.
 - Para el repositorio nuevo, exportá el árbol de trabajo sin `.git`, `appsettings.Local.json`
   ni `.env`; así el historial arranca limpio y no arrastra secretos.
 - Rotar cualquier secreto que se haya usado en el proyecto anterior, aunque ya no esté en el código.

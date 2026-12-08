@@ -315,18 +315,25 @@ La API incluye un `Dockerfile` en `backend/` y escucha en el puerto que Render i
    `Host=host;Port=5432;Database=base;Username=TU_USUARIO;Password=TU_PASSWORD;SSL Mode=Require`.
 3. Configurar las variables de la tabla de configuración. Como mínimo:
    `ConnectionStrings__DefaultConnection`, `Jwt__Key`, `Otp__HmacKey`,
-   `Email__Provider=Smtp`, `Email__FromAddress`, `Email__Smtp__Host`,
-   `Email__Smtp__UserName`, `Email__Smtp__Password`, `Cors__AllowedOrigins__0`,
+   `Email__Provider=Smtp`, `Email__FromAddress`, `Email__FromName`, `Email__Smtp__Host`,
+   `Email__Smtp__Port=2525`, `Email__Smtp__UserName`, `Email__Smtp__Password`,
+   `Email__Smtp__EnableSsl=true`, `Cors__AllowedOrigins=https://<tu-proyecto>.vercel.app`,
    `Auth__Cookie__Secure=true` y `Auth__Cookie__SameSite=None`.
+   `Cors__AllowedOrigins` también acepta varias URLs separadas por coma o los índices
+   `Cors__AllowedOrigins__0`, `Cors__AllowedOrigins__1`, etc.
 4. Para aplicar la migración en el primer deploy, agregar `Database__MigrateOnStartup=true`.
    Luego se puede dejar en `false`.
-5. Verificar `/health` y `/health/live`.
+5. Para crear el primer moderador se pueden usar `Seed__Moderator__Email`,
+   `Seed__Moderator__Password` y `Seed__Moderator__FullName` en el primer arranque; después,
+   quitar la contraseña del panel de Render.
+6. Verificar `/health` y `/health/live`. El límite global de body es 4 MiB y se puede ajustar con
+   `Limits__MaxRequestBodyBytes`.
 
 ### Correo con Brevo (plan gratuito)
 
 1. Crear una cuenta en Brevo y verificar el remitente (`Email__FromAddress`).
 2. Crear una clave SMTP y usarla en `Email__Smtp__UserName` / `Email__Smtp__Password`.
-3. Host `smtp-relay.brevo.com`, puerto `587`, SSL habilitado.
+3. Host `smtp-relay.brevo.com`, puerto `2525`, SSL habilitado.
 4. En Render free los puertos SMTP `25`, `465` y `587` están bloqueados; usá
    `Email__Smtp__Port=2525` (Brevo lo soporta) o la API HTTP de Brevo.
 5. Sin un remitente verificado la API no puede enviar códigos reales y responde `503`.
@@ -340,7 +347,10 @@ La API incluye un `Dockerfile` en `backend/` y escucha en el puerto que Render i
 - Para el repositorio nuevo, no importes la carpeta `.git` anterior: exportá solo el árbol de trabajo.
 - No commitear `appsettings.Local.json`, `.env` ni claves SMTP.
 - Usar HTTPS en frontend y API. La cookie de producción debe ser `Secure=true` y
-  `SameSite=None` si los dominios son distintos.
+  `SameSite=None` si los dominios son distintos. La API rechaza `Email:Provider=Logging`,
+  `Auth:Cookie:Secure=false`, CORS vacío, con comodines o sin HTTPS en `Production`.
+- El límite global de body (`Limits__MaxRequestBodyBytes`) y los rate limits de autenticación y
+  aportes están activos también en producción.
 - Si el navegador bloquea cookies de terceros (Safari/iOS), publicar el frontend con un
   rewrite de Vercel hacia Render para que la API quede bajo el mismo origen.
 

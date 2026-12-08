@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { ProjectDisclaimer } from '../ProjectDisclaimer'
 import { BookOpenIcon, CheckIcon } from '../ui/Icons'
 
 /**
@@ -84,6 +85,10 @@ export function AuthShell({
 
         <div className="mt-7 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
           {footer}
+        </div>
+
+        <div className="mt-4">
+          <ProjectDisclaimer className="text-center" />
         </div>
       </div>
     </div>

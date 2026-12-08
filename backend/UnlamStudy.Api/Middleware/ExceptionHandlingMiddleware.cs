@@ -52,6 +52,14 @@ public class ExceptionHandlingMiddleware
                 StatusCodes.Status409Conflict,
                 "Conflicto de versión",
                 "El apunte cambió mientras se procesaba la operación. Recargá la página e intentá nuevamente."),
+            BadHttpRequestException badRequest => (
+                badRequest.StatusCode,
+                badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "Solicitud demasiado grande"
+                    : "Solicitud inválida",
+                badRequest.StatusCode == StatusCodes.Status413PayloadTooLarge
+                    ? "La solicitud supera el tamaño máximo permitido."
+                    : "La solicitud no tiene un formato válido."),
             DomainException => (
                 StatusCodes.Status400BadRequest,
                 "Regla de negocio violada",

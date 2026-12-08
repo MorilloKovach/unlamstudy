@@ -6,3 +6,12 @@
 .vscode
 **/appsettings.Local.json
 **/appsettings.*.Local.json
+**/.env
+**/.env.*
+**/secrets.json
+**/*.secret
+**/*.pfx
+**/*.pem
+**/*.key
+.git
+.gitignore

@@ -44,6 +44,21 @@ if (!string.IsNullOrWhiteSpace(renderPort) && int.TryParse(renderPort, out var p
     builder.WebHost.UseUrls($"http://0.0.0.0:{parsedPort}");
 }
 
+// Límite global de body para evitar que un JSON gigante consuma memoria.
+// Se puede ajustar con Limits__MaxRequestBodyBytes (por defecto 4 MiB).
+var maxRequestBodyBytes = builder.Configuration.GetValue<long?>("Limits:MaxRequestBodyBytes")
+    ?? 4L * 1024 * 1024;
+
+if (maxRequestBodyBytes < 64 * 1024)
+{
+    throw new InvalidOperationException("'Limits:MaxRequestBodyBytes' debe ser al menos 65536.");
+}
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = maxRequestBodyBytes;
+});
+
 // Capas de la aplicación.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
@@ -149,6 +164,19 @@ builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
+    // El frontend lee Retry-After para mostrar la espera; CORS lo expone en la policy.
+    options.OnRejected = (context, _) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = Math
+                .Ceiling(retryAfter.TotalSeconds)
+                .ToString("0", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return ValueTask.CompletedTask;
+    };
+
     options.AddPolicy("auth", httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
@@ -182,9 +210,9 @@ builder.Services
     .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
 // CORS con credenciales: el origen debe ser exacto y estar configurado en producción.
-var allowedOrigins = builder.Configuration
-    .GetSection("Cors:AllowedOrigins")
-    .Get<string[]>() ?? [];
+// Acepta Cors__AllowedOrigins=https://frontend.vercel.app o los índices
+// Cors__AllowedOrigins__0, Cors__AllowedOrigins__1, etc.
+var allowedOrigins = ReadAllowedOrigins(builder.Configuration);
 
 if (allowedOrigins.Length == 0)
 {
@@ -197,6 +225,13 @@ if (allowedOrigins.Length == 0)
     allowedOrigins = ["http://localhost:5173", "http://localhost:3000"];
 }
 
+if (!builder.Environment.IsDevelopment() &&
+    allowedOrigins.Any(origin => !origin.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
+{
+    throw new InvalidOperationException(
+        "En producción, 'Cors:AllowedOrigins' debe usar HTTPS.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
@@ -204,10 +239,18 @@ builder.Services.AddCors(options =>
             .WithOrigins(allowedOrigins)
             .WithHeaders("Content-Type", "Accept", "X-CSRF-Token")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
+            .WithExposedHeaders("Retry-After")
             .AllowCredentials());
 });
 
 var app = builder.Build();
+
+app.Logger.LogInformation(
+    "Entorno {Environment}. Correo: {EmailProvider}. CORS: {AllowedOrigins}. Migraciones al iniciar: {MigrateOnStartup}.",
+    app.Environment.EnvironmentName,
+    app.Configuration["Email:Provider"],
+    string.Join(", ", allowedOrigins),
+    app.Configuration.GetValue<bool>("Database:MigrateOnStartup"));
 
 // En Render se puede activar la aplicación automática de migraciones con
 // Database__MigrateOnStartup=true. En local se recomienda usar dotnet ef.
@@ -639,6 +682,47 @@ static async Task SeedAlgebraFirstPartialAsync(IServiceProvider services, string
         "Práctica de desarrollo de Álgebra cargada para {Subject}: {Title}",
         subject.Name,
         exam.Title);
+}
+
+static string[] ReadAllowedOrigins(IConfiguration configuration)
+{
+    var origins = configuration.GetSection("Cors:AllowedOrigins")
+        .GetChildren()
+        .Select(child => child.Value)
+        .Where(value => !string.IsNullOrWhiteSpace(value))
+        .Select(value => value!.Trim())
+        .ToList();
+
+    // Render también permite cargar una lista separada por comas en una sola variable.
+    var singleValue = configuration["Cors:AllowedOrigins"];
+    if (!string.IsNullOrWhiteSpace(singleValue))
+    {
+        origins.AddRange(singleValue.Split(
+            [',', ';'],
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+    }
+
+    var normalized = origins
+        .Select(origin => origin.TrimEnd('/'))
+        .Where(origin => origin.Length > 0)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    foreach (var origin in normalized)
+    {
+        if (origin == "*" ||
+            !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
+            uri.AbsolutePath != "/" ||
+            !string.IsNullOrEmpty(uri.Query) ||
+            !string.IsNullOrEmpty(uri.Fragment))
+        {
+            throw new InvalidOperationException(
+                $"'{origin}' no es un origen CORS válido. Usá solo scheme + host (sin ruta, query ni comodines).");
+        }
+    }
+
+    return normalized;
 }
 
 static Task WriteHealthResponse(HttpContext context, HealthReport report)

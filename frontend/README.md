@@ -15,7 +15,11 @@ El frontend usa la variable de entorno `VITE_API_URL` (opcional):
 
 - **Desarrollo local:** `http://localhost:5074` (valor por defecto si no se define).
 - **Producción con proxy de Vercel:** dejar vacío o sin definir; las llamadas van a `/api/...` en el mismo origen.
-- **Producción sin proxy:** `https://tu-api.onrender.com`.
+- **Producción sin proxy:** `https://tu-api.onrender.com`, sin barra final.
+
+En un build de producción (`vite build` en modo `production`) la URL debe ser absoluta, usar
+`https://` y no apuntar a `localhost`, `127.0.0.1` ni `::1`. Si no cumple, el build falla para
+evitar publicar el frontend apuntando a una API local.
 
 ```bash
 cp .env.example .env
@@ -28,7 +32,8 @@ VITE_API_URL=http://localhost:5074
 ```
 
 > El backend tiene CORS habilitado para `http://localhost:5173` y `http://localhost:3000`.
-> En producción configurá `Cors__AllowedOrigins__0` con la URL exacta del frontend.
+> En producción configurá `Cors__AllowedOrigins` con la URL exacta del frontend (también acepta
+> varias URLs separadas por coma o los índices `Cors__AllowedOrigins__0`, `__1`, etc.).
 
 ## Ejecutar
 
@@ -138,12 +143,18 @@ src/
 
 ## Despliegue en Vercel
 
+La guía completa con las variables del backend está en [`../DEPLOY.md`](../DEPLOY.md).
+
 1. Importar el repositorio y configurar **Root Directory** en `frontend`.
-2. Build Command: `npm run build`; Output Directory: `dist`.
-3. Variable de entorno `VITE_API_URL`:
+2. Framework Preset: **Vite**. Build Command: `npm run build`; Output Directory: `dist`.
+3. Variable de entorno de Production `VITE_API_URL`:
    - `https://tu-api.onrender.com` si el navegador llama directo a Render.
    - Vacía o sin definir si usás el proxy de Vercel (recomendado para evitar bloqueo de cookies de terceros).
+   - La variable se aplica en el próximo build; cambiar solo el panel de Vercel no modifica un deploy ya publicado.
 4. `vercel.json` ya incluye el fallback de SPA para que funcionen rutas como `/dashboard`.
+5. En Render, `Cors__AllowedOrigins` debe incluir el dominio exacto de Vercel (sin barra final).
+6. Verificar el build localmente con `npm run build` antes de publicar. Un build de producción con
+   `VITE_API_URL=http://localhost:5074` falla a propósito.
 
 ### Proxy opcional (recomendado para Safari/iOS)
 
@@ -166,4 +177,4 @@ bloquearla. Para que quede en el mismo origen, agregá un rewrite en `vercel.jso
 ```
 
 Con ese rewrite dejá `VITE_API_URL` vacío. La API sigue necesitando
-`Cors__AllowedOrigins__0` apuntando a la URL de Vercel porque el proxy reenvía el origen.
+`Cors__AllowedOrigins` apuntando a la URL de Vercel porque el proxy reenvía el origen.
