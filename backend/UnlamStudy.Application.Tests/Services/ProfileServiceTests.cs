@@ -16,6 +16,7 @@ namespace UnlamStudy.Application.Tests.Services;
 public class ProfileServiceTests
 {
     private readonly Mock<IUserRepository> _users = new();
+    private readonly Mock<IUserSubjectRepository> _userSubjects = new();
     private readonly Mock<IResourceRepository> _resources = new();
     private readonly Mock<IExamRepository> _exams = new();
     private readonly Mock<IStudyGuideRepository> _guides = new();
@@ -25,6 +26,7 @@ public class ProfileServiceTests
 
     private ProfileService CreateSut() => new(
         _users.Object,
+        _userSubjects.Object,
         _resources.Object,
         _exams.Object,
         _guides.Object,
@@ -42,6 +44,8 @@ public class ProfileServiceTests
     {
         _subjects.Setup(repo => repo.GetAllAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Subject>());
+        _userSubjects.Setup(repo => repo.GetByUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<UserSubject>());
         _resources.Setup(repo => repo.GetByUploaderAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<Resource>());
         _exams.Setup(repo => repo.GetByUploaderAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
@@ -66,6 +70,31 @@ public class ProfileServiceTests
         result.FullName.Should().Be("Ana Gómez");
         result.Role.Should().Be("Student");
         result.ApprovedContributions.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task GetProfileAsync_ShouldCalculateAverageOfApprovedSubjects()
+    {
+        var user = BuildUser();
+        _users.Setup(repo => repo.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        SetupEmptySubmissions();
+
+        var approvedWithEight = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
+        approvedWithEight.MarkApproved(8);
+        var approvedWithNine = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
+        approvedWithNine.MarkApproved(9);
+        var pending = new UserSubject(Guid.NewGuid(), user.Id, Guid.NewGuid());
+
+        _userSubjects
+            .Setup(repo => repo.GetByUserAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { approvedWithEight, approvedWithNine, pending });
+
+        var sut = CreateSut();
+        var result = await sut.GetProfileAsync(user.Id);
+
+        result.ApprovedSubjects.Should().Be(2);
+        result.AverageSubjectGrade.Should().Be(8.5);
     }
 
     [Fact]

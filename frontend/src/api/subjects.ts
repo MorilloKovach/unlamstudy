@@ -22,3 +22,20 @@ export function addMySubject(subjectId: string): Promise<void> {
 export function removeMySubject(subjectId: string): Promise<void> {
   return apiRequest<void>(`/api/subjects/${subjectId}/mine`, { method: 'DELETE', auth: true })
 }
+
+/** Marca la materia como aprobada con la nota final indicada. */
+export function markSubjectApproved(subjectId: string, grade: number): Promise<void> {
+  return apiRequest<void>(`/api/subjects/${subjectId}/approval`, {
+    method: 'PUT',
+    body: { grade },
+    auth: true,
+  })
+}
+
+/** Quita la aprobación y la nota guardada de la materia. */
+export function clearSubjectApproval(subjectId: string): Promise<void> {
+  return apiRequest<void>(`/api/subjects/${subjectId}/approval`, {
+    method: 'DELETE',
+    auth: true,
+  })
+}

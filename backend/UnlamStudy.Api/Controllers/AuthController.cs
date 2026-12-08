@@ -52,19 +52,30 @@ public class AuthController : ControllerBase
         return Ok(new AuthSessionDto(result.User, result.CsrfToken));
     }
 
-    /// <summary>Valida email y contraseña, y envía un código de inicio de sesión.</summary>
+    /// <summary>
+    /// Valida email y contraseña. Si la última verificación por correo está dentro
+    /// de la ventana de confianza, abre la sesión sin enviar un código.
+    /// </summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthSessionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(AuthChallengeResponseDto), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-    public async Task<ActionResult<AuthChallengeResponseDto>> Login(
+    public async Task<IActionResult> Login(
         [FromBody] LoginRequestDto request,
         CancellationToken cancellationToken)
     {
         SetNoStore();
-        var response = await _authService.LoginAsync(request, GetIpAddress(), cancellationToken);
-        return Accepted(response);
+        var result = await _authService.LoginAsync(request, GetIpAddress(), cancellationToken);
+
+        if (result.Session is not null)
+        {
+            _cookieWriter.Write(Response, result.Session.Token);
+            return Ok(new AuthSessionDto(result.Session.User, result.Session.CsrfToken));
+        }
+
+        return Accepted(result.Challenge);
     }
 
     /// <summary>Verifica el código de inicio de sesión y crea la cookie de sesión.</summary>

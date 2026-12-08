@@ -39,7 +39,8 @@ public class AuthServiceTests
         SendWindowMinutes = 15,
         MaxSendsPerWindow = 3,
         MaxSendsPerDay = 10,
-        MaxSendsPerMinutePerIp = 10
+        MaxSendsPerMinutePerIp = 10,
+        LoginVerificationIntervalDays = 30
     };
 
     public AuthServiceTests()
@@ -147,7 +148,9 @@ public class AuthServiceTests
 
         var result = await CreateSut().LoginAsync(new LoginRequestDto(ValidEmail, ValidPassword));
 
-        result.ChallengeId.Should().Be(ChallengeId);
+        result.Challenge.Should().NotBeNull();
+        result.Challenge!.ChallengeId.Should().Be(ChallengeId);
+        result.Session.Should().BeNull();
         _challenges.Verify(
             repository => repository.AddAsync(
                 It.Is<AuthChallenge>(challenge =>
@@ -163,6 +166,85 @@ public class AuthServiceTests
                 AuthChallengePurpose.Login,
                 It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task LoginAsync_WhenLastVerificationIsRecent_ShouldReturnSessionWithoutOtp()
+    {
+        var user = new User(
+            Guid.NewGuid(),
+            ValidEmail,
+            HashedPassword,
+            "Juan Pérez",
+            emailVerifiedAt: _time.UtcNow.UtcDateTime.AddDays(-29));
+        _users.Setup(repository => repository.GetByEmailAsync(ValidEmail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _hasher.Setup(hasher => hasher.Verify(ValidPassword, HashedPassword)).Returns(true);
+
+        var result = await CreateSut().LoginAsync(new LoginRequestDto(ValidEmail, ValidPassword));
+
+        result.Session.Should().NotBeNull();
+        result.Session!.Token.Should().Be(Token);
+        result.Session.User.UserId.Should().Be(user.Id);
+        result.Challenge.Should().BeNull();
+        _challenges.Verify(
+            repository => repository.AddAsync(It.IsAny<AuthChallenge>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _emailSender.Verify(
+            sender => sender.SendOtpAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<AuthChallengePurpose>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task LoginAsync_WhenLastVerificationIsExpired_ShouldSendOtpAgain()
+    {
+        var user = new User(
+            Guid.NewGuid(),
+            ValidEmail,
+            HashedPassword,
+            "Juan Pérez",
+            emailVerifiedAt: _time.UtcNow.UtcDateTime.AddDays(-31));
+        _users.Setup(repository => repository.GetByEmailAsync(ValidEmail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _hasher.Setup(hasher => hasher.Verify(ValidPassword, HashedPassword)).Returns(true);
+
+        var result = await CreateSut().LoginAsync(new LoginRequestDto(ValidEmail, ValidPassword));
+
+        result.Challenge.Should().NotBeNull();
+        result.Session.Should().BeNull();
+        _emailSender.Verify(
+            sender => sender.SendOtpAsync(
+                ValidEmail,
+                Code,
+                It.IsAny<DateTime>(),
+                AuthChallengePurpose.Login,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task LoginAsync_WhenIntervalIsZero_ShouldAlwaysRequireOtp()
+    {
+        _otp.LoginVerificationIntervalDays = 0;
+        var user = new User(
+            Guid.NewGuid(),
+            ValidEmail,
+            HashedPassword,
+            "Juan Pérez",
+            emailVerifiedAt: _time.UtcNow.UtcDateTime);
+        _users.Setup(repository => repository.GetByEmailAsync(ValidEmail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _hasher.Setup(hasher => hasher.Verify(ValidPassword, HashedPassword)).Returns(true);
+
+        var result = await CreateSut().LoginAsync(new LoginRequestDto(ValidEmail, ValidPassword));
+
+        result.Challenge.Should().NotBeNull();
+        result.Session.Should().BeNull();
     }
 
     [Fact]
@@ -238,7 +320,12 @@ public class AuthServiceTests
     [Fact]
     public async Task VerifyLoginAsync_WithValidCode_ShouldMarkEmailVerifiedAndReturnSession()
     {
-        var user = new User(Guid.NewGuid(), ValidEmail, HashedPassword, "Juan Pérez");
+        var user = new User(
+            Guid.NewGuid(),
+            ValidEmail,
+            HashedPassword,
+            "Juan Pérez",
+            emailVerifiedAt: _time.UtcNow.UtcDateTime.AddMonths(-2));
         var challenge = CreateChallenge(AuthChallengePurpose.Login, user.Id);
         _challenges.Setup(repository => repository.GetByIdAsync(ChallengeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(challenge);
@@ -251,6 +338,7 @@ public class AuthServiceTests
         result.Token.Should().Be(Token);
         result.User.UserId.Should().Be(user.Id);
         user.IsEmailVerified.Should().BeTrue();
+        user.EmailVerifiedAt.Should().Be(_time.UtcNow.UtcDateTime);
         challenge.IsConsumed.Should().BeTrue();
     }
 

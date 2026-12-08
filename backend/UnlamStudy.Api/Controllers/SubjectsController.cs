@@ -67,10 +67,42 @@ public class SubjectsController : ControllerBase
     [HttpDelete("{id:guid}/mine")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> RemoveFromMine(Guid id, CancellationToken cancellationToken)
     {
         await _subjectService.RemoveMySubjectAsync(User.GetUserId(), id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Marca la materia como aprobada y guarda la nota final.</summary>
+    [HttpPut("{id:guid}/approval")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> MarkApproved(
+        Guid id,
+        [FromBody] MarkSubjectApprovedRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        await _subjectService.MarkMySubjectApprovedAsync(
+            User.GetUserId(),
+            id,
+            request.Grade,
+            cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>Elimina la aprobación y la nota de la materia.</summary>
+    [HttpDelete("{id:guid}/approval")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> ClearApproval(Guid id, CancellationToken cancellationToken)
+    {
+        await _subjectService.ClearMySubjectApprovalAsync(User.GetUserId(), id, cancellationToken);
         return NoContent();
     }
 }

@@ -3,8 +3,9 @@
 ## Visión General
 Plataforma centralizada e interactiva para estudiantes de Ingeniería Informática de la UNLaM. Permite acceder a recursos por materia, practicar con trivias/parciales pasados y colaborar en foros.
 
-> **Estado actual de la autenticación:** el login requiere un código OTP enviado al correo
-> `@alumno.unlam.edu.ar` en cada inicio de sesión y la sesión viaja en una cookie `HttpOnly`.
+> **Estado actual de la autenticación:** el login pide un código OTP enviado al correo
+> `@alumno.unlam.edu.ar` al registrarse y, después, solo cuando pasó la ventana de confianza
+> (30 días por defecto). La sesión viaja en una cookie `HttpOnly`.
 > Las menciones a JWT en `localStorage` que aparecen más abajo son parte del historial del
 > sprint y no describen el flujo vigente.
 

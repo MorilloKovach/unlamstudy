@@ -15,6 +15,7 @@ import type {
   AuthChallenge,
   AuthUser,
   LoginRequest,
+  LoginStartResult,
   RegisterRequest,
   ResendOtpRequest,
   UserProfile,
@@ -43,9 +44,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(session.user)
   }, [])
 
-  const startLogin = useCallback(async (request: LoginRequest): Promise<AuthChallenge> => {
-    return startLoginRequest(request)
-  }, [])
+  const startLogin = useCallback(
+    async (request: LoginRequest): Promise<LoginStartResult> => {
+      const result = await startLoginRequest(request)
+      if (result.kind === 'session') {
+        applySession(result.session)
+      }
+      return result
+    },
+    [applySession],
+  )
 
   const verifyLogin = useCallback(
     async (request: VerifyOtpRequest) => {

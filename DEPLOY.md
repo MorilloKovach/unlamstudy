@@ -56,6 +56,7 @@ Ejecutarlo dos veces: una para `Jwt__Key` y otra para `Otp__HmacKey`. No reutili
 | --- | --- |
 | `Database__MigrateOnStartup` | `true` en el primer deploy; luego `false` |
 | `Limits__MaxRequestBodyBytes` | `4194304` (4 MiB; valor por defecto) |
+| `Otp__LoginVerificationIntervalDays` | `30` (días entre verificaciones por correo; `0` pide siempre) |
 | `Seed__DemoContent` | `false` en producción |
 | `Email__Smtp__TimeoutSeconds` | `15` |
 

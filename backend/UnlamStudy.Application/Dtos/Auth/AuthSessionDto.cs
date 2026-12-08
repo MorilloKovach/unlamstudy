@@ -16,6 +16,12 @@ public record AuthSessionDto(AuthUserDto User, string CsrfToken);
 /// <summary>Resultado interno usado por el controlador para escribir la cookie de sesión.</summary>
 public record AuthTokenResultDto(AuthUserDto User, string Token, string CsrfToken);
 
+/// <summary>
+/// Resultado del login con credenciales: o bien hace falta un código, o bien la
+/// última verificación es reciente y se emite la sesión directamente.
+/// </summary>
+public record LoginResultDto(AuthChallengeResponseDto? Challenge, AuthTokenResultDto? Session);
+
 /// <summary>Respuesta al iniciar un registro o login: se envió un código por correo.</summary>
 public record AuthChallengeResponseDto(
     string ChallengeId,

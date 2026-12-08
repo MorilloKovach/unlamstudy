@@ -49,11 +49,17 @@ export function SubjectCard({ subject, showMenu, onToggleMine }: SubjectCardProp
       <Link to={`/subjects/${subject.id}`} className="block p-5">
         <div className="flex items-start justify-between gap-3">
           <span className="badge bg-brand-50 text-brand-700">{subject.code}</span>
-          {subject.isMine && (
-            <span className="badge bg-emerald-50 text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-              Cursando
+          {subject.isApproved ? (
+            <span className="badge bg-sky-50 text-sky-700">
+              Aprobada · {subject.grade}
             </span>
+          ) : (
+            subject.isMine && (
+              <span className="badge bg-emerald-50 text-emerald-700">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Cursando
+              </span>
+            )
           )}
         </div>
         <h2 className="mt-3 pr-6 font-semibold tracking-tight text-slate-900 group-hover:text-brand-700">
@@ -92,29 +98,35 @@ export function SubjectCard({ subject, showMenu, onToggleMine }: SubjectCardProp
               role="menu"
               className="absolute right-0 z-10 mt-1 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
             >
-              <button
-                type="button"
-                role="menuitem"
-                disabled={busy}
-                onClick={() => void handleToggle()}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill={subject.isMine ? 'currentColor' : 'none'}
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className={`h-4 w-4 ${subject.isMine ? 'text-amber-500' : 'text-slate-400'}`}
-                  aria-hidden="true"
+              {subject.isApproved ? (
+                <p className="rounded-lg px-3 py-2 text-sm text-slate-500">
+                  Aprobada con nota {subject.grade}. Podés editar la nota desde el detalle de la materia.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={busy}
+                  onClick={() => void handleToggle()}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.38a.56.56 0 0 1-.84.61L12 16.73l-4.73 2.9a.56.56 0 0 1-.84-.61l1.28-5.38-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44 2.13-5.11Z"
-                  />
-                </svg>
-                {subject.isMine ? 'Quitar de mis materias' : 'Agregar a mis materias'}
-              </button>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill={subject.isMine ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    className={`h-4 w-4 ${subject.isMine ? 'text-amber-500' : 'text-slate-400'}`}
+                    aria-hidden="true"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M11.48 3.5a.56.56 0 0 1 1.04 0l2.13 5.11 5.52.44a.56.56 0 0 1 .32.99l-4.2 3.6 1.28 5.38a.56.56 0 0 1-.84.61L12 16.73l-4.73 2.9a.56.56 0 0 1-.84-.61l1.28-5.38-4.2-3.6a.56.56 0 0 1 .32-.99l5.52-.44 2.13-5.11Z"
+                    />
+                  </svg>
+                  {subject.isMine ? 'Quitar de mis materias' : 'Agregar a mis materias'}
+                </button>
+              )}
             </div>
           )}
         </div>

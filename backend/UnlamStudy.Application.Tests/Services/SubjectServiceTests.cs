@@ -4,6 +4,7 @@ using UnlamStudy.Application.Abstractions.Persistence;
 using UnlamStudy.Application.Seed;
 using UnlamStudy.Application.Services;
 using UnlamStudy.Domain.Entities;
+using UnlamStudy.Domain.Exceptions;
 
 namespace UnlamStudy.Application.Tests.Services;
 
@@ -126,8 +127,9 @@ public class SubjectServiceTests
         var other = new Subject(Guid.NewGuid(), "Programación Inicial", "03623", 1);
         _subjects.Setup(r => r.GetByYearAsync(1, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new[] { mine, other });
-        _userSubjects.Setup(r => r.GetSubjectIdsByUserAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new[] { mine.Id });
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, mine.Id);
+        _userSubjects.Setup(r => r.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { userSubject });
 
         var sut = CreateSut();
 
@@ -136,6 +138,28 @@ public class SubjectServiceTests
         result.Should().HaveCount(2);
         result.Single(s => s.Id == mine.Id).IsMine.Should().BeTrue();
         result.Single(s => s.Id == other.Id).IsMine.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GetSubjectsByYearAsync_WithApprovedSubject_ShouldExposeGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        _subjects.Setup(r => r.GetByYearAsync(1, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { subject });
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        userSubject.MarkApproved(9);
+        _userSubjects.Setup(r => r.GetByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new[] { userSubject });
+
+        var sut = CreateSut();
+
+        var result = await sut.GetSubjectsByYearAsync(1, userId);
+
+        var dto = result.Should().ContainSingle().Subject;
+        dto.IsMine.Should().BeTrue();
+        dto.IsApproved.Should().BeTrue();
+        dto.Grade.Should().Be(9);
     }
 
     [Fact]
@@ -150,7 +174,7 @@ public class SubjectServiceTests
 
         result.Should().OnlyContain(s => !s.IsMine);
         _userSubjects.Verify(
-            r => r.GetSubjectIdsByUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            r => r.GetByUserAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -245,6 +269,125 @@ public class SubjectServiceTests
         _userSubjects.Verify(
             r => r.RemoveAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RemoveMySubjectAsync_WhenApproved_ShouldThrowWithoutDeleting()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subjectId);
+        userSubject.MarkApproved(8);
+        _userSubjects.Setup(r => r.GetAsync(userId, subjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        var act = async () => await sut.RemoveMySubjectAsync(userId, subjectId);
+
+        await act.Should().ThrowAsync<DomainException>();
+        _userSubjects.Verify(
+            r => r.RemoveAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task MarkMySubjectApprovedAsync_WhenNotMarked_ShouldAddSubjectWithGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        _subjects.Setup(r => r.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _userSubjects.Setup(r => r.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserSubject?)null);
+
+        UserSubject? captured = null;
+        _userSubjects
+            .Setup(r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()))
+            .Callback<UserSubject, CancellationToken>((userSubject, _) => captured = userSubject)
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        await sut.MarkMySubjectApprovedAsync(userId, subject.Id, 8);
+
+        captured.Should().NotBeNull();
+        captured!.UserId.Should().Be(userId);
+        captured.SubjectId.Should().Be(subject.Id);
+        captured.Grade.Should().Be(8);
+        captured.IsApproved.Should().BeTrue();
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkMySubjectApprovedAsync_WhenAlreadyMarked_ShouldUpdateGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subject = BuildSubjectWithUnits(1);
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+        _subjects.Setup(r => r.GetByIdAsync(subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(subject);
+        _userSubjects.Setup(r => r.GetAsync(userId, subject.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        await sut.MarkMySubjectApprovedAsync(userId, subject.Id, 10);
+
+        userSubject.Grade.Should().Be(10);
+        _userSubjects.Verify(
+            r => r.AddAsync(It.IsAny<UserSubject>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task MarkMySubjectApprovedAsync_WhenSubjectDoesNotExist_ShouldThrowKeyNotFound()
+    {
+        _subjects.Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Subject?)null);
+
+        var sut = CreateSut();
+
+        var act = async () => await sut.MarkMySubjectApprovedAsync(Guid.NewGuid(), Guid.NewGuid(), 8);
+
+        await act.Should().ThrowAsync<KeyNotFoundException>();
+    }
+
+    [Fact]
+    public async Task ClearMySubjectApprovalAsync_WhenApproved_ShouldClearGradeAndSave()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subjectId);
+        userSubject.MarkApproved(7);
+        _userSubjects.Setup(r => r.GetAsync(userId, subjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        await sut.ClearMySubjectApprovalAsync(userId, subjectId);
+
+        userSubject.IsApproved.Should().BeFalse();
+        userSubject.Grade.Should().BeNull();
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearMySubjectApprovalAsync_WhenNotApproved_ShouldDoNothing()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var userSubject = new UserSubject(Guid.NewGuid(), userId, subjectId);
+        _userSubjects.Setup(r => r.GetAsync(userId, subjectId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(userSubject);
+
+        var sut = CreateSut();
+
+        await sut.ClearMySubjectApprovalAsync(userId, subjectId);
+
         _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 

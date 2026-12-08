@@ -124,7 +124,7 @@ public class AuthService : IAuthService
         return BuildTokenResult(user);
     }
 
-    public async Task<AuthChallengeResponseDto> LoginAsync(
+    public async Task<LoginResultDto> LoginAsync(
         LoginRequestDto request,
         string? ipAddress = null,
         CancellationToken cancellationToken = default)
@@ -151,6 +151,15 @@ public class AuthService : IAuthService
         }
 
         var now = UtcNow;
+
+        // Mientras la última verificación por correo esté dentro de la ventana de
+        // confianza, el login no vuelve a enviar un OTP. No se renueva la fecha acá:
+        // el plazo se reinicia únicamente cuando se completa un código.
+        if (!RequiresLoginVerification(user, now))
+        {
+            return new LoginResultDto(null, BuildTokenResult(user));
+        }
+
         var challenge = await CreateChallengeAsync(
             AuthChallengePurpose.Login,
             user.Email,
@@ -161,7 +170,7 @@ public class AuthService : IAuthService
             fullName: null,
             cancellationToken);
 
-        return BuildChallengeResponse(challenge);
+        return new LoginResultDto(BuildChallengeResponse(challenge), null);
     }
 
     public async Task<AuthTokenResultDto> VerifyLoginAsync(
@@ -465,6 +474,17 @@ public class AuthService : IAuthService
         user.ReputationPoints);
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
+
+    private bool RequiresLoginVerification(User user, DateTime now)
+    {
+        if (user.EmailVerifiedAt is null || _otpSettings.LoginVerificationIntervalDays <= 0)
+        {
+            return true;
+        }
+
+        var trustedWindow = TimeSpan.FromDays(_otpSettings.LoginVerificationIntervalDays);
+        return now - user.EmailVerifiedAt.Value >= trustedWindow;
+    }
 
     private static void ValidatePassword(string? password)
     {

@@ -5,6 +5,7 @@ import { getSubjectOverview } from '../api/discovery'
 import { getExamsBySubject } from '../api/exams'
 import { getGuidesBySubject } from '../api/guides'
 import { getApprovedResourcesByUnit } from '../api/resources'
+import { clearSubjectApproval, markSubjectApproved } from '../api/subjects'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
 import { MarkdownView } from '../components/markdown/MarkdownView'
@@ -128,10 +129,16 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
             <div className="flex flex-wrap items-center gap-2">
               <span className="badge bg-brand-600 text-white">{subject.code}</span>
               <span className="badge bg-white text-slate-600 ring-1 ring-slate-200">Año {subject.year}</span>
-              {subject.isMine && (
-                <span className="badge bg-emerald-50 text-emerald-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Cursando
+              {subject.isApproved ? (
+                <span className="badge bg-sky-50 text-sky-700">
+                  Aprobada · Nota {subject.grade}
                 </span>
+              ) : (
+                subject.isMine && (
+                  <span className="badge bg-emerald-50 text-emerald-700">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Cursando
+                  </span>
+                )
               )}
             </div>
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{subject.name}</h1>
@@ -168,6 +175,15 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
           </div>
         )}
       </header>
+
+      {isAuthenticated && (
+        <ApprovalCard
+          subject={subject}
+          onChanged={(changes) =>
+            setSubject((current) => (current ? { ...current, ...changes } : current))
+          }
+        />
+      )}
 
       <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
         {tabs.map((item) => {
@@ -218,6 +234,112 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
         )}
       </div>
     </div>
+  )
+}
+
+function ApprovalCard({
+  subject,
+  onChanged,
+}: {
+  subject: SubjectOverview
+  onChanged: (changes: Partial<SubjectOverview>) => void
+}) {
+  const [grade, setGrade] = useState(subject.grade?.toString() ?? '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleSave = async () => {
+    const value = Number(grade)
+    if (!Number.isInteger(value) || value < 4 || value > 10) {
+      setError('Elegí una nota entre 4 y 10.')
+      return
+    }
+
+    setError(null)
+    setSaving(true)
+    try {
+      await markSubjectApproved(subject.id, value)
+      onChanged({ isMine: true, isApproved: true, grade: value })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la nota.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleClear = async () => {
+    setError(null)
+    setSaving(true)
+    try {
+      await clearSubjectApproval(subject.id)
+      setGrade('')
+      onChanged({ isApproved: false, grade: null })
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo quitar la aprobación.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="card p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="section-title">Mi cursada</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Si ya aprobaste la materia, guardá la nota final. La usamos para calcular tu promedio.
+          </p>
+        </div>
+        {subject.isApproved && (
+          <span className="badge bg-sky-50 text-sky-700">Aprobada con {subject.grade}</span>
+        )}
+      </div>
+
+      {error && (
+        <div className="mt-4">
+          <Alert variant="error">{error}</Alert>
+        </div>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="subject-grade" className="label">
+            Nota final
+          </label>
+          <select
+            id="subject-grade"
+            value={grade}
+            onChange={(event) => setGrade(event.target.value)}
+            className="input w-32"
+          >
+            <option value="">Elegí…</option>
+            {Array.from({ length: 7 }, (_, index) => index + 4).map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleSave()}
+          disabled={saving || grade === ''}
+          className="btn btn-primary"
+        >
+          {saving ? 'Guardando…' : subject.isApproved ? 'Actualizar nota' : 'Guardar aprobación'}
+        </button>
+        {subject.isApproved && (
+          <button
+            type="button"
+            onClick={() => void handleClear()}
+            disabled={saving}
+            className="btn btn-secondary"
+          >
+            Quitar aprobación
+          </button>
+        )}
+      </div>
+    </section>
   )
 }
 

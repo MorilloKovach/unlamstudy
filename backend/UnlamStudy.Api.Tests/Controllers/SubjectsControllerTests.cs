@@ -124,4 +124,44 @@ public class SubjectsControllerTests
             service => service.RemoveMySubjectAsync(userId, subjectId, It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task MarkApproved_ShouldReturnNoContentAndCallServiceWithGrade()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var controller = CreateController(userId);
+
+        var result = await controller.MarkApproved(
+            subjectId,
+            new MarkSubjectApprovedRequestDto(8),
+            CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        _subjectService.Verify(
+            service => service.MarkMySubjectApprovedAsync(
+                userId,
+                subjectId,
+                8,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearApproval_ShouldReturnNoContentAndCallService()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var controller = CreateController(userId);
+
+        var result = await controller.ClearApproval(subjectId, CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        _subjectService.Verify(
+            service => service.ClearMySubjectApprovalAsync(
+                userId,
+                subjectId,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

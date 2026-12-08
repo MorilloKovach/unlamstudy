@@ -195,12 +195,14 @@ public class DiscoveryService : IDiscoveryService
             .ToList();
 
         var isMine = false;
+        UserSubject? userSubject = null;
         var myCompletedGuides = 0;
         var myExamAttempts = 0;
 
         if (userId is not null)
         {
-            isMine = await _userSubjectRepository.GetAsync(userId.Value, subjectId, cancellationToken) is not null;
+            userSubject = await _userSubjectRepository.GetAsync(userId.Value, subjectId, cancellationToken);
+            isMine = userSubject is not null;
 
             var guideIds = guides.Select(guide => guide.Id).ToHashSet();
             var examIds = exams.Select(exam => exam.Id).ToHashSet();
@@ -231,6 +233,8 @@ public class DiscoveryService : IDiscoveryService
             subject.Code,
             subject.Year,
             isMine,
+            userSubject?.IsApproved ?? false,
+            userSubject?.Grade,
             resources.Count,
             exams.Count,
             guides.Count,

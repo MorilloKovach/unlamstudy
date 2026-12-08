@@ -3,6 +3,7 @@ using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Subjects;
 using UnlamStudy.Application.Seed;
 using UnlamStudy.Domain.Entities;
+using UnlamStudy.Domain.Exceptions;
 
 namespace UnlamStudy.Application.Services;
 
@@ -35,12 +36,13 @@ public class SubjectService : ISubjectService
 
         var subjects = await _subjectRepository.GetByYearAsync(year, cancellationToken);
 
-        var mySubjectIds = userId is null
-            ? new HashSet<Guid>()
-            : (await _userSubjectRepository.GetSubjectIdsByUserAsync(userId.Value, cancellationToken)).ToHashSet();
+        var mySubjects = userId is null
+            ? new Dictionary<Guid, UserSubject>()
+            : (await _userSubjectRepository.GetByUserAsync(userId.Value, cancellationToken))
+                .ToDictionary(userSubject => userSubject.SubjectId);
 
         return subjects
-            .Select(subject => MapToDto(subject, mySubjectIds.Contains(subject.Id)))
+            .Select(subject => MapToDto(subject, mySubjects.GetValueOrDefault(subject.Id)))
             .ToList();
     }
 
@@ -80,7 +82,52 @@ public class SubjectService : ISubjectService
             return;
         }
 
+        if (existing.IsApproved)
+        {
+            throw new DomainException(
+                "No podés quitar una materia aprobada. Eliminá primero su nota de aprobación.");
+        }
+
         await _userSubjectRepository.RemoveAsync(existing, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task MarkMySubjectApprovedAsync(
+        Guid userId,
+        Guid subjectId,
+        int grade,
+        CancellationToken cancellationToken = default)
+    {
+        var subject = await _subjectRepository.GetByIdAsync(subjectId, cancellationToken)
+            ?? throw new KeyNotFoundException($"No se encontró la materia con Id '{subjectId}'.");
+
+        var existing = await _userSubjectRepository.GetAsync(userId, subjectId, cancellationToken);
+        if (existing is null)
+        {
+            existing = new UserSubject(Guid.NewGuid(), userId, subject.Id);
+            existing.MarkApproved(grade);
+            await _userSubjectRepository.AddAsync(existing, cancellationToken);
+        }
+        else
+        {
+            existing.MarkApproved(grade);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ClearMySubjectApprovalAsync(
+        Guid userId,
+        Guid subjectId,
+        CancellationToken cancellationToken = default)
+    {
+        var existing = await _userSubjectRepository.GetAsync(userId, subjectId, cancellationToken);
+        if (existing is null || !existing.IsApproved)
+        {
+            return;
+        }
+
+        existing.ClearApproval();
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -100,7 +147,7 @@ public class SubjectService : ISubjectService
         return subjects.Select(subject => MapToDto(subject)).ToList();
     }
 
-    internal static SubjectDto MapToDto(Subject subject, bool isMine = false) => new(
+    internal static SubjectDto MapToDto(Subject subject, UserSubject? userSubject = null) => new(
         subject.Id,
         subject.Name,
         subject.Code,
@@ -109,5 +156,7 @@ public class SubjectService : ISubjectService
             .OrderBy(u => u.UnitNumber)
             .Select(u => new UnitDto(u.Id, u.SubjectId, u.UnitNumber, u.Title))
             .ToList(),
-        isMine);
+        userSubject is not null,
+        userSubject?.IsApproved ?? false,
+        userSubject?.Grade);
 }

@@ -48,6 +48,8 @@ public record SubjectOverviewDto(
     string Code,
     int Year,
     bool IsMine,
+    bool IsApproved,
+    int? Grade,
     int ResourceCount,
     int ExamCount,
     int GuideCount,

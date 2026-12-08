@@ -2,6 +2,7 @@ import type {
   AuthChallenge,
   AuthSession,
   LoginRequest,
+  LoginStartResult,
   RegisterRequest,
   ResendOtpRequest,
   VerifyOtpRequest,
@@ -16,8 +17,15 @@ export function verifyRegistration(body: VerifyOtpRequest): Promise<AuthSession>
   return apiRequest<AuthSession>('/api/auth/register/verify', { method: 'POST', body })
 }
 
-export function startLogin(body: LoginRequest): Promise<AuthChallenge> {
-  return apiRequest<AuthChallenge>('/api/auth/login', { method: 'POST', body })
+export async function startLogin(body: LoginRequest): Promise<LoginStartResult> {
+  const result = await apiRequest<AuthChallenge | AuthSession>('/api/auth/login', {
+    method: 'POST',
+    body,
+  })
+
+  return 'challengeId' in result
+    ? { kind: 'challenge', challenge: result }
+    : { kind: 'session', session: result }
 }
 
 export function verifyLogin(body: VerifyOtpRequest): Promise<AuthSession> {

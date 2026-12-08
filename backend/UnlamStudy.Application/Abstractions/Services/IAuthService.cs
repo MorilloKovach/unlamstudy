@@ -16,8 +16,11 @@ public interface IAuthService
         VerifyOtpRequestDto request,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Valida email y contraseña, y envía un código de inicio de sesión.</summary>
-    Task<AuthChallengeResponseDto> LoginAsync(
+    /// <summary>
+    /// Valida email y contraseña. Si la última verificación por correo está dentro
+    /// de la ventana configurada emite la sesión directamente; si no, envía un código.
+    /// </summary>
+    Task<LoginResultDto> LoginAsync(
         LoginRequestDto request,
         string? ipAddress = null,
         CancellationToken cancellationToken = default);

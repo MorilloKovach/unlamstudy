@@ -22,6 +22,12 @@ public class OtpSettings
 
     public int MaxSendsPerMinutePerIp { get; set; } = 10;
 
+    /// <summary>
+    /// Días durante los que se confía en la última verificación por correo y el
+    /// login puede abrir sesión sin pedir un código. Con 0 se pide siempre.
+    /// </summary>
+    public int LoginVerificationIntervalDays { get; set; } = 30;
+
     public void Validate()
     {
         if (string.IsNullOrWhiteSpace(HmacKey) || HmacKey.Length < 32)
@@ -65,6 +71,12 @@ public class OtpSettings
         if (MaxSendsPerMinutePerIp is < 1 or > 1000)
         {
             throw new InvalidOperationException("'Otp:MaxSendsPerMinutePerIp' debe estar entre 1 y 1000.");
+        }
+
+        if (LoginVerificationIntervalDays is < 0 or > 365)
+        {
+            throw new InvalidOperationException(
+                "'Otp:LoginVerificationIntervalDays' debe estar entre 0 y 365. Usá 0 para pedir el código en cada login.");
         }
     }
 }

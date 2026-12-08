@@ -37,6 +37,14 @@ export interface LoginRequest {
   password: string
 }
 
+/**
+ * Resultado de iniciar sesión con credenciales: la API puede pedir un código o,
+ * si la última verificación es reciente, abrir la sesión directamente.
+ */
+export type LoginStartResult =
+  | { kind: 'challenge'; challenge: AuthChallenge }
+  | { kind: 'session'; session: AuthSession }
+
 export interface VerifyOtpRequest {
   challengeId: string
   code: string
@@ -61,6 +69,10 @@ export interface Subject {
   units: Unit[]
   /** Indica si el usuario autenticado la marcó como "estoy cursando". */
   isMine: boolean
+  /** Indica si el usuario autenticado la marcó como aprobada. */
+  isApproved: boolean
+  /** Nota final con la que se aprobó la materia, si corresponde. */
+  grade: number | null
 }
 
 export interface Resource {
@@ -336,6 +348,8 @@ export interface UserProfile {
   approvedContributions: number
   pendingContributions: number
   rejectedContributions: number
+  approvedSubjects: number
+  averageSubjectGrade: number | null
 }
 
 export interface UpdateProfileRequest {
@@ -459,6 +473,8 @@ export interface SubjectOverview {
   code: string
   year: number
   isMine: boolean
+  isApproved: boolean
+  grade: number | null
   resourceCount: number
   examCount: number
   guideCount: number

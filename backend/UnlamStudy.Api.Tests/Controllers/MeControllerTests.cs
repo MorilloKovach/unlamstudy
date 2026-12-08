@@ -43,7 +43,9 @@ public class MeControllerTests
             DateTime.UtcNow,
             1,
             2,
-            3);
+            3,
+            0,
+            null);
 
         _profileService
             .Setup(service => service.GetProfileAsync(userId, It.IsAny<CancellationToken>()))
@@ -70,7 +72,9 @@ public class MeControllerTests
             DateTime.UtcNow,
             1,
             2,
-            3);
+            3,
+            0,
+            null);
 
         _profileService
             .Setup(service => service.UpdateProfileAsync(userId, request, It.IsAny<CancellationToken>()))

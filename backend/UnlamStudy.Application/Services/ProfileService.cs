@@ -14,6 +14,7 @@ public class ProfileService : IProfileService
     private const int MaximumPasswordBytes = 72;
 
     private readonly IUserRepository _userRepository;
+    private readonly IUserSubjectRepository _userSubjectRepository;
     private readonly IResourceRepository _resourceRepository;
     private readonly IExamRepository _examRepository;
     private readonly IStudyGuideRepository _guideRepository;
@@ -23,6 +24,7 @@ public class ProfileService : IProfileService
 
     public ProfileService(
         IUserRepository userRepository,
+        IUserSubjectRepository userSubjectRepository,
         IResourceRepository resourceRepository,
         IExamRepository examRepository,
         IStudyGuideRepository guideRepository,
@@ -31,6 +33,7 @@ public class ProfileService : IProfileService
         IUnitOfWork unitOfWork)
     {
         _userRepository = userRepository ?? throw new ArgumentNullException(nameof(userRepository));
+        _userSubjectRepository = userSubjectRepository ?? throw new ArgumentNullException(nameof(userSubjectRepository));
         _resourceRepository = resourceRepository ?? throw new ArgumentNullException(nameof(resourceRepository));
         _examRepository = examRepository ?? throw new ArgumentNullException(nameof(examRepository));
         _guideRepository = guideRepository ?? throw new ArgumentNullException(nameof(guideRepository));
@@ -43,8 +46,9 @@ public class ProfileService : IProfileService
     {
         var user = await GetUserOrThrowAsync(userId, cancellationToken);
         var submissions = await GetMySubmissionsAsync(userId, cancellationToken);
+        var grades = await GetApprovedGradesAsync(userId, cancellationToken);
 
-        return MapProfile(user, submissions);
+        return MapProfile(user, submissions, grades);
     }
 
     public async Task<UserProfileDto> UpdateProfileAsync(
@@ -61,7 +65,8 @@ public class ProfileService : IProfileService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var submissions = await GetMySubmissionsAsync(userId, cancellationToken);
-        return MapProfile(user, submissions);
+        var grades = await GetApprovedGradesAsync(userId, cancellationToken);
+        return MapProfile(user, submissions, grades);
     }
 
     public async Task ChangePasswordAsync(
@@ -174,7 +179,18 @@ public class ProfileService : IProfileService
         await _userRepository.GetByIdAsync(userId, cancellationToken)
         ?? throw new KeyNotFoundException("No se encontró el usuario autenticado.");
 
-    private static UserProfileDto MapProfile(User user, MySubmissionsDto submissions) => new(
+    private async Task<IReadOnlyList<int>> GetApprovedGradesAsync(
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        (await _userSubjectRepository.GetByUserAsync(userId, cancellationToken))
+            .Where(userSubject => userSubject.Grade.HasValue)
+            .Select(userSubject => userSubject.Grade!.Value)
+            .ToList();
+
+    private static UserProfileDto MapProfile(
+        User user,
+        MySubmissionsDto submissions,
+        IReadOnlyList<int> approvedGrades) => new(
         user.Id,
         user.Email,
         user.FullName,
@@ -183,5 +199,7 @@ public class ProfileService : IProfileService
         user.CreatedAt,
         submissions.Approved,
         submissions.Pending,
-        submissions.Rejected);
+        submissions.Rejected,
+        approvedGrades.Count,
+        approvedGrades.Count == 0 ? null : Math.Round(approvedGrades.Average(), 2));
 }

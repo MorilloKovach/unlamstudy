@@ -12,7 +12,7 @@ moderación de contenido.
 
 - **Backend:** .NET 10, ASP.NET Core, PostgreSQL + EF Core, BCrypt, JWT en cookie `HttpOnly`.
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS v4.
-- **Autenticación:** código OTP de 6 dígitos enviado al correo `@alumno.unlam.edu.ar` en cada login.
+- **Autenticación:** código OTP de 6 dígitos enviado al correo `@alumno.unlam.edu.ar` al registrarse y luego aproximadamente cada 30 días (configurable).
 - **Despliegue:** API en Render (Docker) y frontend en Vercel.
 
 ## Inicio rápido
@@ -84,7 +84,8 @@ El frontend queda en `http://localhost:5173`.
 1. El alumno se registra con un email `@alumno.unlam.edu.ar`.
 2. La API envía un código de 6 dígitos al correo institucional.
 3. Al verificar el código se crea la cuenta y se setea la cookie `unlam_session`.
-4. En cada login se vuelve a pedir un código.
+4. El código se vuelve a pedir cuando pasó un mes desde la última verificación; dentro de esa
+   ventana el login abre la sesión solo con email y contraseña.
 5. Las peticiones mutables requieren `X-CSRF-Token`.
 
 El JWT **no** se guarda en `localStorage`: viaja en una cookie `HttpOnly`, y el frontend solo

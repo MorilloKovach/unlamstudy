@@ -126,8 +126,10 @@ src/
 
 ## Autenticación
 
-- El login es en **dos pasos**: email + contraseña → código de 6 dígitos enviado al correo
-  institucional. El código se pide **en cada inicio de sesión**.
+- El login es en **dos pasos** (email + contraseña → código de 6 dígitos enviado al correo
+  institucional) **solo cuando pasó la ventana de verificación** (30 días por defecto). Dentro de
+  esa ventana la API abre la sesión directamente con email y contraseña (200); si hace falta el
+  código responde 202 con el desafío.
 - La sesión vive en una cookie `HttpOnly` (`unlam_session`). **No se usa `localStorage` ni
   `sessionStorage`** para guardar el JWT.
 - Al cargar la app, `AuthProvider` llama a `GET /api/auth/session` para restaurar la sesión.

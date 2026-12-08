@@ -12,7 +12,9 @@ public record UserProfileDto(
     DateTime CreatedAt,
     int ApprovedContributions,
     int PendingContributions,
-    int RejectedContributions);
+    int RejectedContributions,
+    int ApprovedSubjects,
+    double? AverageSubjectGrade);
 
 /// <summary>Datos editables del perfil.</summary>
 public record UpdateProfileRequestDto(

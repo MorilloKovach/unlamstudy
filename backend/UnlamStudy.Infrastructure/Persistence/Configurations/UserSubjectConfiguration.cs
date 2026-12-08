@@ -15,6 +15,10 @@ public class UserSubjectConfiguration : IEntityTypeConfiguration<UserSubject>
         builder.Property(userSubject => userSubject.CreatedAt)
             .IsRequired();
 
+        builder.Property(userSubject => userSubject.Grade);
+        builder.Property(userSubject => userSubject.ApprovedAt);
+        builder.Ignore(userSubject => userSubject.IsApproved);
+
         builder.HasIndex(userSubject => new { userSubject.UserId, userSubject.SubjectId })
             .IsUnique();
 

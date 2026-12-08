@@ -40,10 +40,15 @@ export function LoginPage() {
     setError(null)
     setLoading(true)
     try {
-      const next = await startLogin({ email: email.trim(), password })
-      setChallenge(next)
+      const result = await startLogin({ email: email.trim(), password })
+      if (result.kind === 'session') {
+        navigate(from, { replace: true })
+        return
+      }
+
+      setChallenge(result.challenge)
       setCode('')
-      setCooldown(next.resendAfterSeconds)
+      setCooldown(result.challenge.resendAfterSeconds)
       setStep('code')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'No se pudo iniciar sesión.')
@@ -103,8 +108,8 @@ export function LoginPage() {
       title={isCodeStep ? 'Ingresá tu código' : 'Iniciar sesión'}
       subtitle={
         isCodeStep
-          ? 'Por seguridad, cada inicio de sesión requiere un código enviado a tu correo institucional.'
-          : 'Accedé con tu cuenta institucional. Te enviaremos un código para confirmar que sos vos.'
+          ? 'Para cuidar tu cuenta, cada tanto confirmamos que sos vos con un código enviado a tu correo institucional.'
+          : 'Accedé con tu cuenta institucional. Solo te pediremos un código cuando haya pasado un mes desde la última verificación.'
       }
       footer={
         <>
@@ -166,11 +171,11 @@ export function LoginPage() {
           </div>
 
           <button type="submit" disabled={loading} className="btn btn-primary w-full">
-            {loading ? 'Enviando código…' : 'Enviar código de acceso'}
+            {loading ? 'Ingresando…' : 'Ingresar'}
           </button>
 
           <p className="text-center text-xs leading-relaxed text-slate-400">
-            Usá el email que te asignó la universidad. El código vence a los 10 minutos.
+            Usá el email que te asignó la universidad. Si te pedimos un código, vence a los 10 minutos.
           </p>
         </form>
       )}

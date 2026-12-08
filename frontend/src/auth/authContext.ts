@@ -3,6 +3,7 @@ import type {
   AuthChallenge,
   AuthUser,
   LoginRequest,
+  LoginStartResult,
   RegisterRequest,
   ResendOtpRequest,
   VerifyOtpRequest,
@@ -14,7 +15,7 @@ export interface AuthContextValue {
   isModerator: boolean
   /** true mientras se consulta la cookie de sesión al cargar la aplicación. */
   isLoading: boolean
-  startLogin: (request: LoginRequest) => Promise<AuthChallenge>
+  startLogin: (request: LoginRequest) => Promise<LoginStartResult>
   verifyLogin: (request: VerifyOtpRequest) => Promise<void>
   startRegistration: (request: RegisterRequest) => Promise<AuthChallenge>
   verifyRegistration: (request: VerifyOtpRequest) => Promise<void>

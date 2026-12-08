@@ -134,6 +134,20 @@ export function ProfilePage() {
               <p className="text-xl font-bold text-emerald-700">{profile.approvedContributions}</p>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Aportes</p>
             </div>
+            <div className="rounded-xl bg-sky-50 px-4 py-2 text-center">
+              <p className="text-xl font-bold text-sky-700">
+                {profile.averageSubjectGrade === null
+                  ? '—'
+                  : profile.averageSubjectGrade.toLocaleString('es-AR', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+              </p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600">
+                Promedio · {profile.approvedSubjects}{' '}
+                {profile.approvedSubjects === 1 ? 'materia' : 'materias'}
+              </p>
+            </div>
           </div>
         </div>
       </header>

@@ -22,5 +22,21 @@ public interface ISubjectService
     /// <summary>Quita la materia de "Mis materias" del usuario (operación idempotente).</summary>
     Task RemoveMySubjectAsync(Guid userId, Guid subjectId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Marca la materia como aprobada con su nota final. Si el usuario todavía no
+    /// la tenía en "Mis materias", la agrega automáticamente.
+    /// </summary>
+    Task MarkMySubjectApprovedAsync(
+        Guid userId,
+        Guid subjectId,
+        int grade,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Elimina la aprobación y la nota de una materia del usuario.</summary>
+    Task ClearMySubjectApprovalAsync(
+        Guid userId,
+        Guid subjectId,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<SubjectDto>> SeedFirstYearSubjectsAsync(CancellationToken cancellationToken = default);
 }

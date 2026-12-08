@@ -44,4 +44,45 @@ public class UserSubjectTests
 
         act.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void MarkApproved_WithValidGrade_ShouldStoreGradeAndDate()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var approvedAt = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Utc);
+
+        userSubject.MarkApproved(8, approvedAt);
+
+        userSubject.IsApproved.Should().BeTrue();
+        userSubject.Grade.Should().Be(8);
+        userSubject.ApprovedAt.Should().Be(approvedAt);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(0)]
+    [InlineData(11)]
+    [InlineData(-1)]
+    public void MarkApproved_WithInvalidGrade_ShouldThrowDomainException(int grade)
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+
+        var act = () => userSubject.MarkApproved(grade);
+
+        act.Should().Throw<DomainException>();
+        userSubject.IsApproved.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ClearApproval_ShouldRemoveGradeAndDate()
+    {
+        var userSubject = new UserSubject(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        userSubject.MarkApproved(9);
+
+        userSubject.ClearApproval();
+
+        userSubject.IsApproved.Should().BeFalse();
+        userSubject.Grade.Should().BeNull();
+        userSubject.ApprovedAt.Should().BeNull();
+    }
 }

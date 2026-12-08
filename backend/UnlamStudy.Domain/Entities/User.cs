@@ -97,7 +97,10 @@ public class User
 
     public void ChangeRole(UserRole role) => Role = role;
 
-    /// <summary>Marca el correo institucional como verificado.</summary>
+    /// <summary>
+    /// Registra la última verificación del correo institucional. Se actualiza en
+    /// cada re-verificación para reiniciar la ventana de confianza del login.
+    /// </summary>
     public void MarkEmailVerified(DateTime verifiedAt)
     {
         if (verifiedAt.Kind != DateTimeKind.Utc)
@@ -105,7 +108,7 @@ public class User
             verifiedAt = verifiedAt.ToUniversalTime();
         }
 
-        EmailVerifiedAt ??= verifiedAt;
+        EmailVerifiedAt = verifiedAt;
     }
 
     /// <summary>Actualiza el nombre visible del usuario.</summary>

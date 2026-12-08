@@ -63,7 +63,7 @@ public class AuthControllerTests
     }
 
     [Fact]
-    public async Task Login_ShouldReturnAcceptedWithChallenge()
+    public async Task Login_WhenVerificationIsRequired_ShouldReturnAcceptedWithChallenge()
     {
         var expected = new AuthChallengeResponseDto(
             "challenge-id",
@@ -75,16 +75,41 @@ public class AuthControllerTests
                 It.IsAny<LoginRequestDto>(),
                 It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(expected);
+            .ReturnsAsync(new LoginResultDto(expected, null));
         var controller = CreateController();
 
         var result = await controller.Login(
             new LoginRequestDto(Email, "secret12345"),
             CancellationToken.None);
 
-        var accepted = result.Result.Should().BeOfType<AcceptedResult>().Subject;
+        var accepted = result.Should().BeOfType<AcceptedResult>().Subject;
         accepted.StatusCode.Should().Be(StatusCodes.Status202Accepted);
         accepted.Value.Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Login_WhenVerificationIsNotRequired_ShouldWriteCookieAndReturnSession()
+    {
+        var user = new AuthUserDto(Guid.NewGuid(), Email, "Juan", "Student", 0);
+        _authService
+            .Setup(service => service.LoginAsync(
+                It.IsAny<LoginRequestDto>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LoginResultDto(
+                null,
+                new AuthTokenResultDto(user, "jwt-token", "csrf-token")));
+        var controller = CreateController();
+
+        var result = await controller.Login(
+            new LoginRequestDto(Email, "secret12345"),
+            CancellationToken.None);
+
+        var ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(new AuthSessionDto(user, "csrf-token"));
+        var setCookie = controller.Response.Headers.SetCookie.ToString();
+        setCookie.Should().Contain("unlam_session=jwt-token");
+        controller.Response.Headers.CacheControl.ToString().Should().Be("no-store");
     }
 
     [Fact]

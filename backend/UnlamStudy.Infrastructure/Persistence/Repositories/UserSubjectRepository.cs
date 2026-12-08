@@ -14,12 +14,11 @@ public class UserSubjectRepository : IUserSubjectRepository
         _context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
-    public async Task<IReadOnlyList<Guid>> GetSubjectIdsByUserAsync(
+    public async Task<IReadOnlyList<UserSubject>> GetByUserAsync(
         Guid userId,
         CancellationToken cancellationToken = default) =>
         await _context.UserSubjects
             .Where(userSubject => userSubject.UserId == userId)
-            .Select(userSubject => userSubject.SubjectId)
             .ToListAsync(cancellationToken);
 
     public Task<UserSubject?> GetAsync(

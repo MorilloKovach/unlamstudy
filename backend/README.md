@@ -3,7 +3,7 @@
 API REST para la plataforma de estudio de **Ingeniería en Informática (UNLaM)**.
 Construida con **.NET 10**, **PostgreSQL + EF Core**, arquitectura por capas y **TDD**.
 
-La autenticación usa un **código OTP de 6 dígitos enviado al correo institucional en cada inicio de sesión**.
+La autenticación usa un **código OTP de 6 dígitos enviado al correo institucional**. Se pide al registrarse y, después, solo cuando pasó la ventana de confianza configurada (30 días por defecto) desde la última verificación.
 La sesión se transporta en una cookie `HttpOnly` (`unlam_session`), no en `localStorage`, y las
 peticiones mutables requieren el header `X-CSRF-Token`.
 
@@ -44,6 +44,7 @@ Variables principales (en Render se cargan como *Environment Variables*):
 | `Otp__CodeLifetimeMinutes` | No | Vigencia del código. Por defecto `10`. |
 | `Otp__MaxAttempts` | No | Intentos por código. Por defecto `5`. |
 | `Otp__ResendCooldownSeconds` | No | Espera para reenviar. Por defecto `60`. |
+| `Otp__LoginVerificationIntervalDays` | No | Días que se recuerda la última verificación por correo antes de volver a pedir un código. Por defecto `30`; `0` pide siempre. |
 | `Email__Provider` | Sí | `Smtp` en producción; `Logging` solo en Development. |
 | `Email__FromAddress` | Sí (SMTP) | Remitente verificado en Brevo. |
 | `Email__FromName` | No | Nombre visible. Por defecto `UNLaM Study`. |
@@ -167,7 +168,7 @@ protegidas por cookie, los métodos `POST`, `PUT`, `PATCH` y `DELETE` requieren 
 dotnet test
 ```
 
-Estado actual: **367 tests** (Domain 199 · Application 111 · Api 57), todos pasando.
+Estado actual: **388 tests** (Domain 206 · Application 122 · Api 60), todos pasando.
 
 ## Autenticación
 
@@ -175,7 +176,7 @@ Estado actual: **367 tests** (Domain 199 · Application 111 · Api 57), todos pa
 | --- | --- | --- | --- |
 | POST | `/api/auth/register` | Anónimo | Valida datos y envía un código de registro (202) |
 | POST | `/api/auth/register/verify` | Anónimo | Verifica el código, crea la cuenta y setea la cookie |
-| POST | `/api/auth/login` | Anónimo | Valida email/contraseña y envía un código (202) |
+| POST | `/api/auth/login` | Anónimo | Valida email/contraseña. Abre sesión (200) si la última verificación es reciente; si no, envía un código (202) |
 | POST | `/api/auth/login/verify` | Anónimo | Verifica el código y setea la cookie |
 | POST | `/api/auth/otp/resend` | Anónimo | Reenvía el código de un desafío vigente (cooldown 60 s) |
 | GET | `/api/auth/session` | Cookie | Devuelve `{ user, csrfToken }` |
@@ -185,6 +186,7 @@ Reglas:
 
 - Solo se aceptan emails `@alumno.unlam.edu.ar` (no `@unlam.edu.ar`).
 - Código de 6 dígitos, vigencia 10 minutos, máximo 5 intentos y reenvío cada 60 segundos.
+- Se pide un nuevo código cuando pasó `Otp:LoginVerificationIntervalDays` desde la última verificación (30 días por defecto).
 - Límites adicionales por email e IP para evitar abuso del envío de correos.
 - El código se guarda hasheado con HMAC-SHA256; nunca se persiste en claro.
 - Contraseñas: mínimo 10 caracteres y máximo 72 bytes (límite de BCrypt).
@@ -195,10 +197,12 @@ Reglas:
 
 | Método | Ruta | Auth | Descripción |
 | --- | --- | --- | --- |
-| GET | `/api/subjects?year=1` | Anónimo | Materias del año indicado; con sesión agrega `isMine` |
+| GET | `/api/subjects?year=1` | Anónimo | Materias del año indicado; con sesión agrega `isMine`, `isApproved` y `grade` |
 | GET | `/api/subjects/{id}/units` | Anónimo | Unidades de una materia |
 | POST | `/api/subjects/{id}/mine` | Cookie + CSRF | Agrega la materia a "Mis materias" del alumno (idempotente) |
-| DELETE | `/api/subjects/{id}/mine` | Cookie + CSRF | Quita la materia de "Mis materias" del alumno (idempotente) |
+| DELETE | `/api/subjects/{id}/mine` | Cookie + CSRF | Quita la materia de "Mis materias" (falla si está aprobada) |
+| PUT | `/api/subjects/{id}/approval` | Cookie + CSRF | Marca la materia como aprobada y guarda la nota (4–10) |
+| DELETE | `/api/subjects/{id}/approval` | Cookie + CSRF | Quita la aprobación y la nota guardada |
 | POST | `/api/resources` | Cookie + CSRF | Crea un recurso (link) en estado `Pending` |
 | POST | `/api/resources/notes` | Cookie + CSRF | Crea un apunte Markdown en estado `Pending` |
 | GET | `/api/resources/unit/{unitId}` | Anónimo | Recursos y apuntes `Approved` de una unidad |

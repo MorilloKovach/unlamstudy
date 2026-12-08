@@ -5,8 +5,8 @@ namespace UnlamStudy.Application.Abstractions.Persistence;
 /// <summary>Acceso a la persistencia de las materias que cursa cada usuario.</summary>
 public interface IUserSubjectRepository
 {
-    /// <summary>Devuelve los Ids de las materias que el usuario marcó como "estoy cursando".</summary>
-    Task<IReadOnlyList<Guid>> GetSubjectIdsByUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    /// <summary>Devuelve las materias del usuario con su estado de cursada y aprobación.</summary>
+    Task<IReadOnlyList<UserSubject>> GetByUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task<UserSubject?> GetAsync(Guid userId, Guid subjectId, CancellationToken cancellationToken = default);
 

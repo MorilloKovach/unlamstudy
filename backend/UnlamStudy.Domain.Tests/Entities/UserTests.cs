@@ -112,6 +112,24 @@ public class UserTests
     }
 
     [Fact]
+    public void MarkEmailVerified_ShouldUpdateLastVerificationDate()
+    {
+        var firstVerification = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var secondVerification = new DateTime(2026, 2, 1, 12, 0, 0, DateTimeKind.Utc);
+        var user = new User(
+            Guid.NewGuid(),
+            ValidEmail,
+            "hash",
+            "Juan",
+            emailVerifiedAt: firstVerification);
+
+        user.MarkEmailVerified(secondVerification);
+
+        user.IsEmailVerified.Should().BeTrue();
+        user.EmailVerifiedAt.Should().Be(secondVerification);
+    }
+
+    [Fact]
     public void Constructor_ShouldAllowExplicitRole()
     {
         var user = new User(Guid.NewGuid(), ValidEmail, "hash", "Mod", UserRole.Moderator);

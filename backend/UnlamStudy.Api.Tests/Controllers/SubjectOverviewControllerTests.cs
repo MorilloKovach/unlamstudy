@@ -37,6 +37,8 @@ public class SubjectOverviewControllerTests
         "PROG1",
         1,
         isMine,
+        false,
+        null,
         3,
         2,
         1,
