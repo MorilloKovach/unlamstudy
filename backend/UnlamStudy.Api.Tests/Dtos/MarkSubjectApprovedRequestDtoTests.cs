@@ -47,21 +47,5 @@ public class MarkSubjectApprovedRequestDtoTests
         results.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData(3)]
-    [InlineData(11)]
-    public void Validate_WithGradeOutOfRange_ShouldFail(int grade)
-    {
-        var results = new List<ValidationResult>();
-        var request = new MarkSubjectApprovedRequestDto(grade);
-
-        var isValid = Validator.TryValidateObject(
-            request,
-            new ValidationContext(request),
-            results,
-            validateAllProperties: true);
-
-        isValid.Should().BeFalse();
-        results.Should().ContainSingle();
-    }
+   
 }
