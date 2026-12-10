@@ -12,7 +12,8 @@ let activeProbe: Promise<void> | null = null
 /**
  * Sondea /health/live sin bloquear la UI ni propagar errores. Si el backend
  * está dormido, la petición queda pendiente y el indicador muestra "waking";
- * ante un fallo se reintenta una vez antes de marcar "offline".
+ * ante un fallo se reintenta una vez y se mantiene "waking", porque en Render
+ * una falta de respuesta también puede ser un cold start.
  */
 export function probeBackend(): Promise<void> {
   if (activeProbe) return activeProbe

@@ -39,12 +39,12 @@ describe('backendStatus', () => {
     expect(getBackendStatus()).toBe('online')
   })
 
-  it('pasa a offline cuando la petición no puede alcanzar el backend', () => {
+  it('se mantiene en waking cuando la petición no puede alcanzar el backend', () => {
     beginBackendRequest()(true)
 
     beginBackendRequest()(false)
 
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
   })
 
   it('mantiene waking si otra petición lenta sigue en curso', () => {

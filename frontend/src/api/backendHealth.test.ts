@@ -69,7 +69,7 @@ describe('probeBackend', () => {
     expect(getBackendStatus()).toBe('online')
   })
 
-  it('reintenta una vez y marca offline sin errores ruidosos si no hay respuesta', async () => {
+  it('reintenta una vez y se mantiene en waking sin errores ruidosos si no hay respuesta', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
@@ -78,12 +78,12 @@ describe('probeBackend', () => {
     await probe
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
   })
 
-  it('marca offline cuando se agotan los timeouts de los dos intentos', async () => {
+  it('se mantiene en waking cuando se agotan los timeouts de los dos intentos', async () => {
     fetchMock.mockImplementation(
       (_input, init) =>
         new Promise<Response>((_resolve, reject) => {
@@ -103,7 +103,7 @@ describe('probeBackend', () => {
     await probe
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
   })
 
   it('no considera activo un HTML servido con status 200', async () => {
@@ -118,7 +118,7 @@ describe('probeBackend', () => {
     await probe
 
     expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
   })
 
   it('no duplica el sondeo si se vuelve a pedir mientras está en curso', async () => {

@@ -25,8 +25,7 @@ afterEach(() => {
 describe('BackendStatusIndicator', () => {
   const states: Array<[BackendStatus, string, RegExp]> = [
     ['online', 'Servidor activo', /La API responde con normalidad/i],
-    ['waking', 'Servidor despertando', /El servidor se está iniciando/i],
-    ['offline', 'Servidor no disponible', /No se pudo contactar al servidor/i],
+    ['waking', 'Servidor iniciando', /El servidor de Render se está iniciando/i],
   ]
 
   for (const [status, label, description] of states) {

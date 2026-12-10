@@ -69,7 +69,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     throw new ApiError(0, 'No se pudo conectar con el servidor. ¿Está corriendo la API?')
   }
 
-  // Un 5xx se interpreta como problema de disponibilidad; 4xx confirma que la API responde.
+  // Un 5xx se interpreta como servidor aún iniciando; 4xx confirma que la API responde.
   completeBackendRequest(response.status < 500)
 
   if (!response.ok) {

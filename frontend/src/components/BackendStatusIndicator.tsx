@@ -6,7 +6,6 @@ import type { BackendStatus } from '../lib/backendStatus'
 const dotClass: Record<BackendStatus, string> = {
   online: 'bg-emerald-500 ring-emerald-500/15',
   waking: 'bg-amber-500 ring-amber-500/20',
-  offline: 'bg-rose-500 ring-rose-500/15',
 }
 
 /**

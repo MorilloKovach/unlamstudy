@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-export type BackendStatus = 'online' | 'waking' | 'offline'
+export type BackendStatus = 'online' | 'waking'
 
 export interface BackendStatusDetails {
   label: string
@@ -15,15 +15,9 @@ export const BACKEND_STATUS_DETAILS: Record<BackendStatus, BackendStatusDetails>
     description: 'La API responde con normalidad.',
   },
   waking: {
-    label: 'Servidor despertando',
+    label: 'Servidor iniciando',
     shortLabel: 'Iniciando…',
-    description: 'El servidor se está iniciando; puede tardar unos segundos.',
-  },
-  offline: {
-    label: 'Servidor no disponible',
-    shortLabel: 'Sin conexión',
-    description:
-      'No se pudo contactar al servidor. Revisá tu conexión o intentá nuevamente más tarde.',
+    description: 'El servidor de Render se está iniciando; puede tardar unos segundos.',
   },
 }
 
@@ -65,9 +59,10 @@ export function useBackendStatus(): BackendStatus {
 
 /**
  * Registra una petición en curso. Si tarda más que el umbral, el estado pasa a
- * "waking"; al completarse informa si el backend respondió.
+ * "waking"; al completarse informa si el backend respondió. Como el backend está
+ * en Render, un fallo se mantiene como "waking": puede estar iniciándose.
  */
-export function beginBackendRequest(): (reachable: boolean) => void {
+export function beginBackendRequest(): (responded: boolean) => void {
   const id = nextRequestId
   nextRequestId += 1
 
@@ -80,15 +75,15 @@ export function beginBackendRequest(): (reachable: boolean) => void {
   pendingRequests.set(id, pending)
 
   let settled = false
-  return (reachable: boolean) => {
+  return (responded: boolean) => {
     if (settled) return
     settled = true
 
     if (pending.timer !== null) clearTimeout(pending.timer)
     pendingRequests.delete(id)
 
-    if (!reachable) {
-      setStatus('offline')
+    if (!responded) {
+      setStatus('waking')
       return
     }
 

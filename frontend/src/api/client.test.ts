@@ -34,21 +34,21 @@ describe('apiRequest y el estado del backend', () => {
     expect(getBackendStatus()).toBe('online')
   })
 
-  it('marca offline ante un fallo de red sin alterar el ApiError existente', async () => {
+  it('se mantiene en waking ante un fallo de red sin alterar el ApiError existente', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
 
     await expect(apiRequest('/api/test')).rejects.toMatchObject({
       name: 'ApiError',
       status: 0,
     })
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
   })
 
-  it('marca offline cuando la API devuelve un error de disponibilidad', async () => {
+  it('se mantiene en waking cuando la API devuelve un error de disponibilidad', async () => {
     fetchMock.mockResolvedValue(mockResponse(503))
 
     await expect(apiRequest('/api/test')).rejects.toBeInstanceOf(ApiError)
-    expect(getBackendStatus()).toBe('offline')
+    expect(getBackendStatus()).toBe('waking')
   })
 
   it('mantiene online ante errores 4xx y conserva el evento de sesión expirada', async () => {
