@@ -1,3 +1,5 @@
+import { beginBackendRequest } from '../lib/backendStatus'
+
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
 const API_BASE_URL =
   configuredApiUrl !== undefined
@@ -7,6 +9,10 @@ const API_BASE_URL =
       : ''
 
 let csrfToken: string | null = null
+
+export function apiUrl(path: string): string {
+  return `${API_BASE_URL}${path}`
+}
 
 /** Error lanzado cuando la API responde con un status distinto de 2xx. */
 export class ApiError extends Error {
@@ -50,16 +56,21 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   let response: Response
+  const completeBackendRequest = beginBackendRequest()
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(apiUrl(path), {
       method,
       headers,
       credentials: 'include',
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     })
   } catch {
+    completeBackendRequest(false)
     throw new ApiError(0, 'No se pudo conectar con el servidor. ¿Está corriendo la API?')
   }
+
+  // Un 5xx se interpreta como problema de disponibilidad; 4xx confirma que la API responde.
+  completeBackendRequest(response.status < 500)
 
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/api/auth/')) {

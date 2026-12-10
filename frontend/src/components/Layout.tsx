@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/authContext'
+import { BackendStatusIndicator } from './BackendStatusIndicator'
 import { ProjectDisclaimer } from './ProjectDisclaimer'
 import { Spinner } from './ui/Feedback'
 import { BookOpenIcon, StarIcon } from './ui/Icons'
@@ -101,6 +102,8 @@ export function Layout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
+            <BackendStatusIndicator />
+
             {isAuthenticated && (
               <Link
                 to="/perfil"
