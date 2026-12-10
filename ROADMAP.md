@@ -1,7 +1,7 @@
 # 🎓 UNLaM Study - Roadmap de Desarrollo
 
 ## Visión General
-Plataforma centralizada e interactiva para estudiantes de Ingeniería Informática de la UNLaM. Permite acceder a recursos por materia, practicar con trivias/parciales pasados y colaborar en foros.
+Plataforma centralizada e interactiva para estudiantes de Ingeniería Informática de la UNLaM (plan vigente). Permite gestionar el avance académico, consultar correlatividades, acceder a apuntes y guías por materia, practicar con parciales pasados y compartir progreso con compañeros.
 
 > **Estado actual de la autenticación:** el login pide un código OTP enviado al correo
 > `@alumno.unlam.edu.ar` al registrarse y, después, solo cuando pasó la ventana de confianza
@@ -169,42 +169,65 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
 
 ---
 
-## 🧠 Sprint 2: Motor de Trivias, Preguntas de Parciales y Reputación
-**Objetivo:** Gamificación inicial e interacción con la base de datos de parciales pasados.
+## 🗺️ Sprint 2: Plan Completo de Ingeniería Informática y Mapa de Correlativas Interactivo
+**Objetivo:** Cargar todas las materias de 2do a 5to año de Ingeniería Informática (plan vigente) y construir un mapa interactivo de correlatividades conectado al historial del alumno.
 
 * **Backend:**
-  - TDD del Modelo de Preguntas (`Question`) y Opciones (`Option`). Tipos: `MultipleChoice`, `TrueFalse`.
-  - Motor de Generación de Trivias: Elección aleatoria de $N$ preguntas por unidad/materia.
-  - Endpoint de Submit y Corrección Automática en Server-side.
-  - Sistema de Puntos de Reputación (+10 por aporte aprobado, puntos por trivias completadas).
-  - Leaderboard/Ranking de estudiantes.
+  - Seed completo de materias de 2do, 3er, 4to y 5to año de Ingeniería Informática (datos validados a partir de plan oficial / CSV).
+  - Modelado de correlatividades (`SubjectPrerequisite`: materias requeridas para cursar/aprobar y materias que desbloquea hacia adelante).
+  - Endpoint de estado académico / árbol de correlatividades que calcule automáticamente por usuario qué materias están **Aprobadas**, **Habilitadas para cursar** o **Bloqueadas**.
 * **Frontend:**
-  - Interfaz interactiva de Trivias (Temporizador, opciones, feedback inmediato).
-  - Formulario para que los alumnos carguen preguntas de parciales viejos.
-  - Sección de Ranking en la Home.
+  - Mapa interactivo de correlativas por año y cuatrimestre con estados visuales según el progreso real del alumno.
+  - Filtro rápido de **"Qué materias ya puedo cursar"**.
+  - En el detalle de cada materia: vista de correlativas previas requeridas y materias posteriores que desbloquea.
 
 ---
 
-## 💬 Sprint 3: Foro de Consultas y Búsqueda Avanzada
-**Objetivo:** Interacción comunitaria y resolución de dudas sobre ejercicios o apuntes.
+## 📊 Sprint 3: Votación Anónima de Dificultad y Simulador de Carga ("Sistema Puntaje")
+**Objetivo:** Reemplazar la planilla comunitaria estática por un sistema integrado y anónimo de dificultad/modalidad recomendada, más un calculador de carga del cuatrimestre.
 
 * **Backend:**
-  - Hilos de discusión por Materia/Unidad (`Post` y `Comment`).
-  - Marcar respuesta como "Solución Correcta" (+5 reputación).
+  - Entidad de votación anónima por materia y usuario autenticado (1 voto por alumno para evitar duplicados, sin exponer ni vincular públicamente qué votó cada usuario).
+  - Seed inicial de datos históricos importados y validados desde CSV/Excel (votos previos de dificultad `Fácil` a `Difícil` y modalidad recomendada `Cuatrimestre`, `Verano`, `Libre`).
+  - Cálculo agregado de dificultad promedio y modalidad más recomendada por materia.
 * **Frontend:**
-  - Interfaz estilo foro (hilos, respuestas, votos positivos/negativos).
-  - Buscador global de apuntes y preguntas.
+  - Widget en cada materia para emitir/actualizar voto anónimo de dificultad y modalidad recomendada, viendo el consenso de los estudiantes.
+  - **Simulador de carga del cuatrimestre ("Sistema Puntaje"):** cálculo automático sobre "Mis materias" (en curso) y modo simulador/borrador combinando dificultad (`1` a `6`) × modalidad (`Cuatrimestre = 1`, `Libre = 2`, `Verano = 3`) para clasificar la cursada desde *Fácil* hasta *Extrema*.
 
 ---
 
-## 🔮 Sprint 4: IA Integration & Escala a toda la carrera
-* Automatización de ingesta de parciales desde PDFs usando IA (Groq/Gemini).
-* Expansión a 2do, 3er, 4to y 5to año de Ingeniería Informática UNLaM.
+## 👥 Sprint 4: Comunidad, Amigos y Gamificación
+**Objetivo:** Incorporar funciones sociales entre alumnos y completar el sistema de reputación y ranking sobre los exámenes/guías ya existentes.
 
+* **Backend:**
+  - Sistema de amistad simple: enviar, aceptar y rechazar solicitudes de amistad entre estudiantes (`@alumno.unlam.edu.ar`).
+  - Privacidad y vista compartida: permitir ver materias en curso o progreso compartido únicamente entre amigos aceptados.
+  - Consolidación del sistema de reputación y ranking/leaderboard de colaboradores (por apuntes, guías, exámenes y práctica completada).
+* **Frontend:**
+  - Buscador de compañeros, gestión de solicitudes de amistad y vista de progreso compartido con amigos.
+  - Sección de Ranking de colaboradores en la plataforma.
 
-ideas a futuro, 
--hacerlo tipo red social para que se puedan agregar como amigos diferentes usuarios, 
--una parte de noticias, 
--scrapear https://ingenieriainformaticaunlam.netlify.app/ para sacarle la mayor informacion posible 
--agregarle ia para poder hacer parciales simulados 
--Para votar en dificultad de materias, opiniones, y que se te quede guardado el seguimiento
+---
+
+## 🤖 Sprint 5: Generación de Parciales Simulados con IA (Gemini)
+**Objetivo:** Permitir generar parciales de práctica personalizados usando Gemini a partir de los temas o apuntes de una materia, con protección estricta de cuota y estabilidad.
+
+* **Backend:**
+  - Integración con Gemini API para generar exámenes compatibles con el formato canónico (`ExamJson`).
+  - Rate limiting y cuota estricta por usuario y por día (ej. límite diario de generaciones y tope global) para evitar agotamiento de tokens o abusos.
+  - Manejo resiliente de fallos/cuota agotada: degradación elegante con mensajes claros sin afectar el funcionamiento del resto de la aplicación.
+* **Frontend:**
+  - Asistente para generar un parcial simulado eligiendo materia, unidades/temas y cantidad de preguntas.
+  - Indicador de cuota diaria disponible y manejo claro si el servicio de IA alcanza su límite temporal.
+
+---
+
+## 💬 Sprint 6: Foro de Consultas y Tablón de Novedades
+**Objetivo:** Habilitar espacios de consulta por materia y un canal simple de anuncios administrativos.
+
+* **Backend:**
+  - Foro por materia/unidad (`Post` y `Comment`) con posibilidad de marcar respuesta como "Solución Correcta" (+5 reputación).
+  - Módulo simple de noticias/anuncios administrado por `Admin` para comunicar fechas importantes o novedades de la plataforma.
+* **Frontend:**
+  - Interfaz de foro con hilos, respuestas y buscador global de apuntes, guías y consultas.
+  - Bloque simple de novedades/avisos en el inicio.
