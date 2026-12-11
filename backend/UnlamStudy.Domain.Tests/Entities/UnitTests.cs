@@ -67,4 +67,26 @@ public class UnitTests
 
         act.Should().Throw<DomainException>();
     }
+
+    [Fact]
+    public void MoveTo_ShouldUpdateUnitNumber()
+    {
+        var unit = new Unit(Guid.NewGuid(), Guid.NewGuid(), 1, "Unidad");
+
+        unit.MoveTo(7);
+
+        unit.UnitNumber.Should().Be(7);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void MoveTo_WithInvalidNumber_ShouldThrowDomainException(int number)
+    {
+        var unit = new Unit(Guid.NewGuid(), Guid.NewGuid(), 1, "Unidad");
+
+        var act = () => unit.MoveTo(number);
+
+        act.Should().Throw<DomainException>();
+    }
 }

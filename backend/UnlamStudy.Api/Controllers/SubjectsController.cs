@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using UnlamStudy.Api.Extensions;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Subjects;
@@ -13,10 +14,14 @@ public class SubjectsController : ControllerBase
     private const int DefaultYear = 1;
 
     private readonly ISubjectService _subjectService;
+    private readonly IUnitProposalService _unitProposalService;
 
-    public SubjectsController(ISubjectService subjectService)
+    public SubjectsController(
+        ISubjectService subjectService,
+        IUnitProposalService unitProposalService)
     {
         _subjectService = subjectService ?? throw new ArgumentNullException(nameof(subjectService));
+        _unitProposalService = unitProposalService ?? throw new ArgumentNullException(nameof(unitProposalService));
     }
 
     /// <summary>
@@ -123,6 +128,93 @@ public class SubjectsController : ControllerBase
     public async Task<IActionResult> ClearApproval(Guid id, CancellationToken cancellationToken)
     {
         await _subjectService.ClearMySubjectApprovalAsync(User.GetUserId(), id, cancellationToken);
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Propone una estructura de unidades para la materia. Las unidades existentes
+    /// conservan su Id; las nuevas se agregan al aprobarse la propuesta.
+    /// </summary>
+    [HttpPost("{subjectId:guid}/unit-proposals")]
+    [Authorize]
+    [EnableRateLimiting("contributions")]
+    [ProducesResponseType(typeof(UnitProposalDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<UnitProposalDto>> CreateUnitProposal(
+        Guid subjectId,
+        [FromBody] SaveUnitProposalDto request,
+        CancellationToken cancellationToken)
+    {
+        var proposal = await _unitProposalService.CreateAsync(
+            subjectId,
+            request,
+            User.GetUserId(),
+            cancellationToken);
+
+        return StatusCode(StatusCodes.Status201Created, proposal);
+    }
+
+    /// <summary>Lista las propuestas de unidades del usuario autenticado para la materia.</summary>
+    [HttpGet("{subjectId:guid}/unit-proposals/mine")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<UnitProposalDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<UnitProposalDto>>> GetMyUnitProposals(
+        Guid subjectId,
+        CancellationToken cancellationToken)
+    {
+        var proposals = await _unitProposalService.GetMineAsync(
+            subjectId,
+            User.GetUserId(),
+            cancellationToken);
+
+        return Ok(proposals);
+    }
+
+    /// <summary>Reemplaza la estructura de una propuesta propia mientras siga pendiente.</summary>
+    [HttpPut("{subjectId:guid}/unit-proposals/{proposalId:guid}")]
+    [Authorize]
+    [ProducesResponseType(typeof(UnitProposalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UnitProposalDto>> UpdateUnitProposal(
+        Guid subjectId,
+        Guid proposalId,
+        [FromBody] SaveUnitProposalDto request,
+        CancellationToken cancellationToken)
+    {
+        var proposal = await _unitProposalService.UpdateAsync(
+            subjectId,
+            proposalId,
+            request,
+            User.GetUserId(),
+            cancellationToken);
+
+        return Ok(proposal);
+    }
+
+    /// <summary>Cancela (elimina) una propuesta propia que todavía está pendiente.</summary>
+    [HttpDelete("{subjectId:guid}/unit-proposals/{proposalId:guid}")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CancelUnitProposal(
+        Guid subjectId,
+        Guid proposalId,
+        CancellationToken cancellationToken)
+    {
+        await _unitProposalService.CancelAsync(
+            subjectId,
+            proposalId,
+            User.GetUserId(),
+            cancellationToken);
+
         return NoContent();
     }
 }

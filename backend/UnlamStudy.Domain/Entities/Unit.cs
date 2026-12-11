@@ -69,4 +69,19 @@ public class Unit
 
         Title = title.Trim();
     }
+
+    /// <summary>
+    /// Cambia el número de la unidad. La unicidad dentro de la materia se valida en
+    /// el servicio que aplica la estructura completa, porque un reordenamiento puede
+    /// necesitar numeraciones temporales.
+    /// </summary>
+    public void MoveTo(int unitNumber)
+    {
+        if (unitNumber <= 0)
+        {
+            throw new DomainException("El número de unidad debe ser mayor a cero.");
+        }
+
+        UnitNumber = unitNumber;
+    }
 }

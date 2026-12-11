@@ -7,6 +7,7 @@ using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
 using UnlamStudy.Application.Dtos.Moderation;
 using UnlamStudy.Application.Dtos.Resources;
+using UnlamStudy.Application.Dtos.Subjects;
 
 namespace UnlamStudy.Api.Controllers;
 
@@ -19,17 +20,20 @@ public class ModerationController : ControllerBase
     private readonly INoteService _noteService;
     private readonly IExamService _examService;
     private readonly IStudyGuideService _guideService;
+    private readonly IUnitProposalService _unitProposalService;
 
     public ModerationController(
         IResourceService resourceService,
         INoteService noteService,
         IExamService examService,
-        IStudyGuideService guideService)
+        IStudyGuideService guideService,
+        IUnitProposalService unitProposalService)
     {
         _resourceService = resourceService ?? throw new ArgumentNullException(nameof(resourceService));
         _noteService = noteService ?? throw new ArgumentNullException(nameof(noteService));
         _examService = examService ?? throw new ArgumentNullException(nameof(examService));
         _guideService = guideService ?? throw new ArgumentNullException(nameof(guideService));
+        _unitProposalService = unitProposalService ?? throw new ArgumentNullException(nameof(unitProposalService));
     }
 
     /// <summary>Lista los recursos pendientes de aprobación.</summary>
@@ -176,5 +180,56 @@ public class ModerationController : ControllerBase
     {
         var guide = await _guideService.RejectAsync(id, request?.Reason, cancellationToken);
         return Ok(guide);
+    }
+
+    /// <summary>Lista las propuestas de estructura de unidades pendientes de revisión.</summary>
+    [HttpGet("pending-unit-proposals")]
+    [ProducesResponseType(typeof(IReadOnlyList<UnitProposalDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<IReadOnlyList<UnitProposalDto>>> GetPendingUnitProposals(
+        CancellationToken cancellationToken)
+    {
+        var proposals = await _unitProposalService.GetPendingAsync(cancellationToken);
+        return Ok(proposals);
+    }
+
+    /// <summary>
+    /// Aprueba una propuesta de unidades y aplica la estructura a la materia.
+    /// Conserva las unidades con contenido y los Ids de las unidades existentes.
+    /// </summary>
+    [HttpPatch("unit-proposals/{id:guid}/approve")]
+    [ProducesResponseType(typeof(UnitProposalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<UnitProposalDto>> ApproveUnitProposal(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        var proposal = await _unitProposalService.ApproveAsync(
+            id,
+            User.GetUserId(),
+            cancellationToken);
+
+        return Ok(proposal);
+    }
+
+    /// <summary>Rechaza una propuesta de unidades sin modificar la estructura publicada.</summary>
+    [HttpPatch("unit-proposals/{id:guid}/reject")]
+    [ProducesResponseType(typeof(UnitProposalDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<UnitProposalDto>> RejectUnitProposal(
+        Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RejectItemDto? request,
+        CancellationToken cancellationToken)
+    {
+        var proposal = await _unitProposalService.RejectAsync(
+            id,
+            User.GetUserId(),
+            request?.Reason,
+            cancellationToken);
+
+        return Ok(proposal);
     }
 }

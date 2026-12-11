@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<ISubjectRepository, SubjectRepository>();
         services.AddScoped<IResourceRepository, ResourceRepository>();
         services.AddScoped<INoteEditProposalRepository, NoteEditProposalRepository>();
+        services.AddScoped<IUnitProposalRepository, UnitProposalRepository>();
         services.AddScoped<IExamRepository, ExamRepository>();
         services.AddScoped<IStudyGuideRepository, StudyGuideRepository>();
         services.AddScoped<IUserSubjectRepository, UserSubjectRepository>();

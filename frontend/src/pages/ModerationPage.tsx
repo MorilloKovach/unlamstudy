@@ -7,14 +7,17 @@ import {
   approveGuide,
   approveNoteProposal,
   approveResource,
+  approveUnitProposal,
   getPendingExams,
   getPendingGuides,
   getPendingNoteProposals,
   getPendingResources,
+  getPendingUnitProposals,
   rejectExam,
   rejectGuide,
   rejectNoteProposal,
   rejectResource,
+  rejectUnitProposal,
 } from '../api/moderation'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
@@ -25,14 +28,21 @@ import {
   CheckIcon,
   ClipboardCheckIcon,
   FileTextIcon,
+  LayersIcon,
   PencilIcon,
   RefreshIcon,
 } from '../components/ui/Icons'
 import { useToast } from '../components/ui/toastContext'
 import { examTypeLabels, formatDate, resourceTypeLabels } from '../lib/format'
-import type { ExamSummary, GuideSummary, NoteEditProposal, Resource } from '../types/api'
+import type {
+  ExamSummary,
+  GuideSummary,
+  NoteEditProposal,
+  Resource,
+  UnitProposal,
+} from '../types/api'
 
-type ModerationTab = 'resources' | 'proposals' | 'exams' | 'guides'
+type ModerationTab = 'resources' | 'proposals' | 'exams' | 'guides' | 'units'
 
 const moderationTabs: {
   id: ModerationTab
@@ -43,6 +53,7 @@ const moderationTabs: {
   { id: 'proposals', label: 'Propuestas', icon: PencilIcon },
   { id: 'exams', label: 'Exámenes', icon: ClipboardCheckIcon },
   { id: 'guides', label: 'Guías', icon: BookOpenIcon },
+  { id: 'units', label: 'Unidades', icon: LayersIcon },
 ]
 
 interface RejectTarget {
@@ -61,8 +72,8 @@ export function ModerationPage() {
           <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">Moderación</p>
           <h1 className="page-title mt-1">Panel de moderación</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Revisá los aportes pendientes de la comunidad. Al aprobar un apunte nuevo, el autor gana
-            10 puntos; al aprobar una edición, 5.
+            Revisá los aportes pendientes de la comunidad. Al aprobar un apunte nuevo o una
+            estructura de unidades, el autor gana 10 puntos; al aprobar una edición, 5.
           </p>
         </div>
         <span className="badge bg-amber-50 text-amber-700">Solo Moderadores y Admins</span>
@@ -89,6 +100,7 @@ export function ModerationPage() {
         {tab === 'proposals' && <ProposalsModeration />}
         {tab === 'exams' && <ExamsModeration />}
         {tab === 'guides' && <GuidesModeration />}
+        {tab === 'units' && <UnitsModeration />}
       </div>
     </div>
   )
@@ -589,6 +601,182 @@ function GuidesModeration() {
         onConfirm={() => {
           const guide = guides.find((item) => item.id === rejectTarget?.id)
           if (guide && rejectTarget) void handleReject(guide, rejectTarget.reason)
+        }}
+      />
+    </div>
+  )
+}
+
+function UnitsModeration() {
+  const { showToast } = useToast()
+  const { user } = useAuth()
+  const [proposals, setProposals] = useState<UnitProposal[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [rejectTarget, setRejectTarget] = useState<RejectTarget | null>(null)
+
+  const load = useCallback(() => {
+    return getPendingUnitProposals()
+      .then((data) => {
+        setProposals(data)
+        setError(null)
+      })
+      .catch(() => setError('No se pudieron cargar las propuestas de unidades.'))
+      .finally(() => setLoading(false))
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const handleApprove = async (proposal: UnitProposal) => {
+    setBusyId(proposal.id)
+    setError(null)
+    try {
+      await approveUnitProposal(proposal.id)
+      setProposals((current) => current.filter((item) => item.id !== proposal.id))
+      showToast(
+        'success',
+        `Estructura aprobada para “${proposal.subjectName}”. +10 pts para ${proposal.authorName}.`,
+      )
+    } catch (cause) {
+      setError(
+        cause instanceof ApiError
+          ? cause.message
+          : 'No se pudo aprobar la estructura. Revisá si alguna unidad conservada ocupa el mismo número.',
+      )
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleReject = async (proposal: UnitProposal, reason: string) => {
+    setBusyId(proposal.id)
+    setError(null)
+    try {
+      await rejectUnitProposal(proposal.id, reason.trim() ? reason.trim() : null)
+      setProposals((current) => current.filter((item) => item.id !== proposal.id))
+      setRejectTarget(null)
+      showToast('info', `Propuesta de unidades rechazada: “${proposal.subjectName}”.`)
+    } catch (cause) {
+      setError(cause instanceof ApiError ? cause.message : 'No se pudo rechazar la propuesta.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <div>
+      <ModerationToolbar loading={loading} onRefresh={() => { setLoading(true); void load() }} />
+
+      {error && <div className="mb-4"><Alert variant="error">{error}</Alert></div>}
+      {loading && <ListSkeleton rows={3} />}
+
+      {!loading && !error && proposals.length === 0 && (
+        <EmptyState
+          icon={<CheckIcon className="h-7 w-7 text-emerald-600" />}
+          title="No hay propuestas de unidades pendientes"
+          description="Las estructuras que propongan los alumnos van a aparecer acá para revisarlas."
+        />
+      )}
+
+      {!loading && proposals.length > 0 && (
+        <div className="space-y-3">
+          {proposals.map((proposal) => {
+            const isOwnProposal = proposal.authorId === user?.userId
+
+            return (
+              <article key={proposal.id} className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="badge bg-brand-50 text-brand-700">
+                        Estructura de unidades
+                      </span>
+                      <span className="text-[11px] font-medium text-slate-400">
+                        {proposal.units.length}{' '}
+                        {proposal.units.length === 1 ? 'unidad propuesta' : 'unidades propuestas'}
+                      </span>
+                    </div>
+                    <h2 className="mt-2 font-semibold text-slate-900">{proposal.subjectName}</h2>
+                    <p className="text-xs text-slate-400">
+                      Enviada por{' '}
+                      <span className="font-medium text-slate-600">{proposal.authorName}</span> el{' '}
+                      {formatDate(proposal.createdAt)}
+                      {proposal.updatedAt
+                        ? ` · editada el ${formatDate(proposal.updatedAt)}`
+                        : ''}
+                    </p>
+                    {proposal.changeSummary && (
+                      <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                        <span className="font-semibold text-slate-700">Motivo: </span>
+                        {proposal.changeSummary}
+                      </p>
+                    )}
+
+                    <ol className="mt-3 space-y-1">
+                      {proposal.units.map((unit) => (
+                        <li
+                          key={`${proposal.id}-${unit.unitNumber}-${unit.title}`}
+                          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 bg-white px-3 py-1.5 text-sm"
+                        >
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-xs font-bold text-brand-700">
+                            {unit.unitNumber}
+                          </span>
+                          <span className="text-slate-700">{unit.title}</span>
+                          <span
+                            className={`text-[10px] font-semibold uppercase tracking-wide ${
+                              unit.existingUnitId ? 'text-sky-600' : 'text-emerald-600'
+                            }`}
+                          >
+                            {unit.existingUnitId ? 'existente' : 'nueva'}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    <p className="mt-3 text-xs text-slate-400">
+                      Al aprobar, las unidades con apuntes que no figuren en la propuesta se
+                      conservan automáticamente.
+                    </p>
+
+                    {isOwnProposal && (
+                      <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                        Tu propia propuesta no puede aprobarse desde tu cuenta: necesita la revisión
+                        de otro moderador o administrador.
+                      </p>
+                    )}
+                  </div>
+                  <Actions
+                    busy={busyId === proposal.id}
+                    approveDisabled={isOwnProposal}
+                    approveDisabledTitle="No podés aprobar tu propia propuesta: necesita otro moderador o admin."
+                    onApprove={() => void handleApprove(proposal)}
+                    onReject={() =>
+                      setRejectTarget({
+                        id: proposal.id,
+                        title: proposal.subjectName,
+                        reason: '',
+                      })
+                    }
+                  />
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      )}
+
+      <RejectDialog
+        open={rejectTarget !== null}
+        title={rejectTarget?.title ?? ''}
+        busy={busyId !== null}
+        onChange={(reason) => setRejectTarget((current) => (current ? { ...current, reason } : current))}
+        onClose={() => setRejectTarget(null)}
+        onConfirm={() => {
+          const proposal = proposals.find((item) => item.id === rejectTarget?.id)
+          if (proposal && rejectTarget) void handleReject(proposal, rejectTarget.reason)
         }}
       />
     </div>

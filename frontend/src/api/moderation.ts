@@ -1,4 +1,10 @@
-import type { ExamSummary, GuideSummary, NoteEditProposal, Resource } from '../types/api'
+import type {
+  ExamSummary,
+  GuideSummary,
+  NoteEditProposal,
+  Resource,
+  UnitProposal,
+} from '../types/api'
 import { apiRequest } from './client'
 
 export function getPendingResources(): Promise<Resource[]> {
@@ -73,6 +79,28 @@ export function approveGuide(guideId: string): Promise<GuideSummary> {
 
 export function rejectGuide(guideId: string, reason: string | null): Promise<GuideSummary> {
   return apiRequest<GuideSummary>(`/api/moderation/guides/${guideId}/reject`, {
+    method: 'PATCH',
+    body: { reason },
+    auth: true,
+  })
+}
+
+export function getPendingUnitProposals(): Promise<UnitProposal[]> {
+  return apiRequest<UnitProposal[]>('/api/moderation/pending-unit-proposals', { auth: true })
+}
+
+export function approveUnitProposal(proposalId: string): Promise<UnitProposal> {
+  return apiRequest<UnitProposal>(`/api/moderation/unit-proposals/${proposalId}/approve`, {
+    method: 'PATCH',
+    auth: true,
+  })
+}
+
+export function rejectUnitProposal(
+  proposalId: string,
+  reason: string | null,
+): Promise<UnitProposal> {
+  return apiRequest<UnitProposal>(`/api/moderation/unit-proposals/${proposalId}/reject`, {
     method: 'PATCH',
     body: { reason },
     auth: true,

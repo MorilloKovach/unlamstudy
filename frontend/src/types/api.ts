@@ -499,6 +499,37 @@ export interface SubjectOverview {
   units: SubjectUnitOverview[]
 }
 
+export type UnitProposalStatus = 'Pending' | 'Approved' | 'Rejected'
+
+export interface UnitProposalItem {
+  /** Unidad existente que se renombra o reordena; `null` si la unidad es nueva. */
+  existingUnitId: string | null
+  unitNumber: number
+  title: string
+}
+
+export interface SaveUnitProposalRequest {
+  units: UnitProposalItem[]
+  changeSummary: string | null
+}
+
+/** Propuesta de estructura completa de unidades de una materia. */
+export interface UnitProposal {
+  id: string
+  subjectId: string
+  subjectName: string
+  authorId: string
+  authorName: string
+  changeSummary: string | null
+  status: UnitProposalStatus
+  createdAt: string
+  updatedAt: string | null
+  reviewedById: string | null
+  reviewedAt: string | null
+  reviewNote: string | null
+  units: UnitProposalItem[]
+}
+
 export interface RecordExamAttemptRequest {
   answers: ExamAnswer[]
 }

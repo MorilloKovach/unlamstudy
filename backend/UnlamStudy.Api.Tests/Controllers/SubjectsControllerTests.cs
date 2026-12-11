@@ -6,6 +6,7 @@ using Moq;
 using UnlamStudy.Api.Controllers;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Subjects;
+using UnlamStudy.Domain.Enums;
 using UnlamStudy.Infrastructure.Security;
 
 namespace UnlamStudy.Api.Tests.Controllers;
@@ -13,10 +14,11 @@ namespace UnlamStudy.Api.Tests.Controllers;
 public class SubjectsControllerTests
 {
     private readonly Mock<ISubjectService> _subjectService = new();
+    private readonly Mock<IUnitProposalService> _unitProposalService = new();
 
     private SubjectsController CreateController(Guid? userId = null)
     {
-        var controller = new SubjectsController(_subjectService.Object);
+        var controller = new SubjectsController(_subjectService.Object, _unitProposalService.Object);
 
         var identity = userId is null
             ? new ClaimsIdentity()
@@ -205,4 +207,112 @@ public class SubjectsControllerTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task CreateUnitProposal_ShouldReturnCreatedAndUseAuthenticatedUser()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var request = new SaveUnitProposalDto(
+            new List<UnitProposalItemRequest> { new(null, 1, "Lógica") },
+            "Actualizo el temario");
+        var created = BuildUnitProposal(subjectId, userId, UnitProposalStatus.Pending);
+        _unitProposalService
+            .Setup(service => service.CreateAsync(subjectId, request, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(created);
+        var controller = CreateController(userId);
+
+        var result = await controller.CreateUnitProposal(subjectId, request, CancellationToken.None);
+
+        var status = result.Result.Should().BeOfType<ObjectResult>().Subject;
+        status.StatusCode.Should().Be(StatusCodes.Status201Created);
+        status.Value.Should().Be(created);
+        _unitProposalService.Verify(
+            service => service.CreateAsync(subjectId, request, userId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GetMyUnitProposals_ShouldReturnOkWithOwnProposals()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var proposals = new List<UnitProposalDto>
+        {
+            BuildUnitProposal(subjectId, userId, UnitProposalStatus.Pending),
+        };
+        _unitProposalService
+            .Setup(service => service.GetMineAsync(subjectId, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(proposals);
+        var controller = CreateController(userId);
+
+        var result = await controller.GetMyUnitProposals(subjectId, CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(proposals);
+    }
+
+    [Fact]
+    public async Task UpdateUnitProposal_ShouldReturnOk()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var request = new SaveUnitProposalDto(
+            new List<UnitProposalItemRequest> { new(null, 2, "Conjuntos") },
+            null);
+        var updated = BuildUnitProposal(subjectId, userId, UnitProposalStatus.Pending);
+        _unitProposalService
+            .Setup(service => service.UpdateAsync(
+                subjectId,
+                proposalId,
+                request,
+                userId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(updated);
+        var controller = CreateController(userId);
+
+        var result = await controller.UpdateUnitProposal(
+            subjectId,
+            proposalId,
+            request,
+            CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(updated);
+    }
+
+    [Fact]
+    public async Task CancelUnitProposal_ShouldReturnNoContent()
+    {
+        var userId = Guid.NewGuid();
+        var subjectId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var controller = CreateController(userId);
+
+        var result = await controller.CancelUnitProposal(subjectId, proposalId, CancellationToken.None);
+
+        result.Should().BeOfType<NoContentResult>();
+        _unitProposalService.Verify(
+            service => service.CancelAsync(subjectId, proposalId, userId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private static UnitProposalDto BuildUnitProposal(
+        Guid subjectId,
+        Guid authorId,
+        UnitProposalStatus status) => new(
+        Guid.NewGuid(),
+        subjectId,
+        "Matemática Discreta",
+        authorId,
+        "Ana",
+        null,
+        status,
+        DateTime.UtcNow,
+        null,
+        null,
+        null,
+        null,
+        new List<UnitProposalItemDto> { new(null, 1, "Lógica") });
 }

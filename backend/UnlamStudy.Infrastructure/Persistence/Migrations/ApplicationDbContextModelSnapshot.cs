@@ -501,6 +501,90 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                     b.ToTable("Units", (string)null);
                 });
 
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.UnitProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChangeSummary")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.HasIndex("ReviewedById");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("SubjectId", "AuthorId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UnitProposals_SubjectId_AuthorId_Pending")
+                        .HasFilter("\"Status\" = 'Pending'");
+
+                    b.ToTable("UnitProposals", (string)null);
+                });
+
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.UnitProposalItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ExistingUnitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("UnitNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UnitProposalId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExistingUnitId");
+
+                    b.HasIndex("UnitProposalId", "UnitNumber");
+
+                    b.ToTable("UnitProposalItems", (string)null);
+                });
+
             modelBuilder.Entity("UnlamStudy.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -696,6 +780,42 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                     b.Navigation("Subject");
                 });
 
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.UnitProposal", b =>
+                {
+                    b.HasOne("UnlamStudy.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("UnlamStudy.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.UnitProposalItem", b =>
+                {
+                    b.HasOne("UnlamStudy.Domain.Entities.Unit", null)
+                        .WithMany()
+                        .HasForeignKey("ExistingUnitId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("UnlamStudy.Domain.Entities.UnitProposal", "Proposal")
+                        .WithMany("Items")
+                        .HasForeignKey("UnitProposalId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Proposal");
+                });
+
             modelBuilder.Entity("UnlamStudy.Domain.Entities.UserSubject", b =>
                 {
                     b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
@@ -714,6 +834,11 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("UnlamStudy.Domain.Entities.Subject", b =>
                 {
                     b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.UnitProposal", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

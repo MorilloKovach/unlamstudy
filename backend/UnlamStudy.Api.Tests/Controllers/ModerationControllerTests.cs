@@ -10,6 +10,7 @@ using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
 using UnlamStudy.Application.Dtos.Resources;
+using UnlamStudy.Application.Dtos.Subjects;
 using UnlamStudy.Domain.Enums;
 using UnlamStudy.Infrastructure.Security;
 
@@ -21,6 +22,7 @@ public class ModerationControllerTests
     private readonly Mock<INoteService> _noteService = new();
     private readonly Mock<IExamService> _examService = new();
     private readonly Mock<IStudyGuideService> _guideService = new();
+    private readonly Mock<IUnitProposalService> _unitProposalService = new();
 
     private ModerationController CreateSut(Guid? reviewerId = null)
     {
@@ -28,7 +30,8 @@ public class ModerationControllerTests
             _resourceService.Object,
             _noteService.Object,
             _examService.Object,
-            _guideService.Object);
+            _guideService.Object,
+            _unitProposalService.Object);
 
         if (reviewerId is not null)
         {
@@ -267,4 +270,81 @@ public class ModerationControllerTests
         var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         ok.Value.Should().Be(rejected);
     }
+
+    [Fact]
+    public async Task GetPendingUnitProposals_ShouldReturnOk()
+    {
+        var pending = new List<UnitProposalDto>
+        {
+            BuildUnitProposal(UnitProposalStatus.Pending),
+        };
+        _unitProposalService
+            .Setup(service => service.GetPendingAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pending);
+        var controller = CreateSut();
+
+        var result = await controller.GetPendingUnitProposals(CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(pending);
+    }
+
+    [Fact]
+    public async Task ApproveUnitProposal_ShouldUseReviewerFromClaimsAndReturnOk()
+    {
+        var reviewerId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var approved = BuildUnitProposal(UnitProposalStatus.Approved);
+        _unitProposalService
+            .Setup(service => service.ApproveAsync(proposalId, reviewerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(approved);
+        var controller = CreateSut(reviewerId);
+
+        var result = await controller.ApproveUnitProposal(proposalId, CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(approved);
+        _unitProposalService.Verify(
+            service => service.ApproveAsync(proposalId, reviewerId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task RejectUnitProposal_ShouldUseReviewerFromClaimsAndReturnOk()
+    {
+        var reviewerId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var rejected = BuildUnitProposal(UnitProposalStatus.Rejected);
+        _unitProposalService
+            .Setup(service => service.RejectAsync(
+                proposalId,
+                reviewerId,
+                "No corresponde",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rejected);
+        var controller = CreateSut(reviewerId);
+
+        var result = await controller.RejectUnitProposal(
+            proposalId,
+            new UnlamStudy.Application.Dtos.Moderation.RejectItemDto("No corresponde"),
+            CancellationToken.None);
+
+        var ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().Be(rejected);
+    }
+
+    private static UnitProposalDto BuildUnitProposal(UnitProposalStatus status) => new(
+        Guid.NewGuid(),
+        Guid.NewGuid(),
+        "Matemática Discreta",
+        Guid.NewGuid(),
+        "Ana",
+        "Actualizo el temario",
+        status,
+        DateTime.UtcNow,
+        null,
+        null,
+        null,
+        null,
+        new List<UnitProposalItemDto> { new(null, 1, "Lógica") });
 }

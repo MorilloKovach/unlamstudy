@@ -1,4 +1,11 @@
-import type { ExamStatus, ExamType, GuideStatus, ResourceStatus, ResourceType } from '../types/api'
+import type {
+  ExamStatus,
+  ExamType,
+  GuideStatus,
+  ResourceStatus,
+  ResourceType,
+  UnitProposalStatus,
+} from '../types/api'
 
 export const resourceTypeLabels: Record<ResourceType, string> = {
   Drive: 'Google Drive',
@@ -31,6 +38,12 @@ export const examStatusLabels: Record<ExamStatus, string> = {
 }
 
 export const guideStatusLabels: Record<GuideStatus, string> = {
+  Pending: 'Pendiente',
+  Approved: 'Aprobada',
+  Rejected: 'Rechazada',
+}
+
+export const unitProposalStatusLabels: Record<UnitProposalStatus, string> = {
   Pending: 'Pendiente',
   Approved: 'Aprobada',
   Rejected: 'Rechazada',
