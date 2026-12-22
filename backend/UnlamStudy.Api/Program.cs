@@ -322,11 +322,12 @@ static async Task SeedDataAsync(WebApplication app)
     try
     {
         var subjectService = scope.ServiceProvider.GetRequiredService<ISubjectService>();
-        var subjects = await subjectService.SeedFirstYearSubjectsAsync();
-        logger.LogInformation("Materias de primer año disponibles: {Count}", subjects.Count);
+        var subjects = await subjectService.SeedAllSubjectsAsync();
+        logger.LogInformation("Materias del plan disponibles: {Count}", subjects.Count);
 
-        // Refleja en la base las unidades definidas en el seed (cronogramas de cátedra),
-        // renovando títulos, agregando y quitando unidades cuando haga falta.
+        // Refleja en la base las unidades definidas en FirstYearSubjects (1.º año).
+        // Las materias de 2.º a 5.º año se siembran sin unidades y no se sobreescriben al
+        // arrancar para preservar las estructuras propuestas y aprobadas por la comunidad.
         await SyncSubjectUnitsAsync(scope.ServiceProvider, logger);
 
         var moderatorEmail = app.Configuration["Seed:Moderator:Email"];

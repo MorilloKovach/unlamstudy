@@ -98,6 +98,90 @@ public class SubjectServiceTests
     }
 
     [Fact]
+    public async Task SeedAllSubjectsAsync_WhenRepositoryEmpty_ShouldPersistCompletePlan()
+    {
+        _subjects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Subject>());
+
+        IReadOnlyList<Subject>? captured = null;
+        _subjects
+            .Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<Subject>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<Subject>, CancellationToken>((subjects, _) => captured = subjects.ToList())
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        var result = await sut.SeedAllSubjectsAsync();
+
+        result.Should().HaveCount(63);
+        result.Count(s => s.Year == 1).Should().Be(14);
+        result.Count(s => s.Year >= 2 && s.Year <= 5).Should().Be(49);
+        captured.Should().NotBeNull();
+        captured!.Should().HaveCount(63);
+        captured!.Where(s => s.Year == 1).Should().OnlyContain(s => s.Units.Count > 0);
+        captured!.Where(s => s.Year > 1).Should().OnlyContain(s => s.Units.Count == 0);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SeedAllSubjectsAsync_WhenFirstYearAlreadyExists_ShouldPersistOnlyRemainingYears()
+    {
+        var existingFirstYear = FirstYearSubjects.Create();
+        var existingFirstYearCodes = existingFirstYear.Select(s => s.Code).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        _subjects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingFirstYear);
+
+        IReadOnlyList<Subject>? captured = null;
+        _subjects
+            .Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<Subject>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<Subject>, CancellationToken>((subjects, _) => captured = subjects.ToList())
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        var result = await sut.SeedAllSubjectsAsync();
+
+        result.Should().HaveCount(63);
+        result.Select(s => s.Code).Distinct(StringComparer.OrdinalIgnoreCase).Should().HaveCount(63);
+        captured.Should().NotBeNull();
+        captured!.Should().HaveCount(49);
+        captured!.Should().OnlyContain(s => s.Year >= 2 && s.Year <= 5);
+        captured!.Should().OnlyContain(s => !existingFirstYearCodes.Contains(s.Code));
+        captured!.Should().OnlyContain(s => s.Units.Count == 0);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SeedAllSubjectsAsync_WhenExecutedRepeatedly_ShouldNotDuplicateRecords()
+    {
+        var store = new List<Subject>();
+
+        _subjects
+            .Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .Returns(() => Task.FromResult<IReadOnlyList<Subject>>(
+                store.OrderBy(s => s.Code, StringComparer.Ordinal).ToList()));
+        _subjects
+            .Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<Subject>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<Subject>, CancellationToken>((subjects, _) => store.AddRange(subjects))
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        var firstRun = await sut.SeedAllSubjectsAsync();
+        var secondRun = await sut.SeedAllSubjectsAsync();
+
+        firstRun.Should().HaveCount(63);
+        secondRun.Should().HaveCount(63);
+        store.Should().HaveCount(63);
+        store.Select(s => s.Code).Distinct(StringComparer.OrdinalIgnoreCase).Should().HaveCount(63);
+        _subjects.Verify(
+            r => r.AddRangeAsync(It.IsAny<IEnumerable<Subject>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
     public void FirstYearSubjects_ShouldMatchOfficialUnlamFirstYearPlan()
     {
         var subjects = FirstYearSubjects.Create();

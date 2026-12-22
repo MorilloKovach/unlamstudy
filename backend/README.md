@@ -121,11 +121,17 @@ dotnet ef migrations add <Nombre> --project UnlamStudy.Infrastructure --startup-
 En Render podés activar `Database__MigrateOnStartup=true` para que la API aplique las
 migraciones al arrancar. En local se recomienda ejecutar `dotnet ef database update`.
 
-> Al iniciar, la API ejecuta de forma idempotente la carga de las **14 materias de 1er año**
-> (carrera 201 - Plan Nuevo). Si la base no está disponible, la API igualmente arranca.
-> Las unidades de cada materia salen del seed; al iniciar se sincronizan contra la base
-> (renombra, agrega o quita unidades según el caso). Las materias con unidades tomadas del
-> cronograma real de cátedra (2.º cuatrimestre 2026) son `03624`, `03625`, `03627`, `03632` y `00901`.
+> Al iniciar, la API ejecuta de forma idempotente (por `Code`) la carga del plan completo de
+> Ingeniería en Informática (**63 materias de 1.º a 5.º año**, carrera 201 - Plan 2023-1 vigente:
+> 14 de 1.º año y 49 de 2.º a 5.º año, incluyendo Inglés II–IV, Computación II, Taller de
+> Integración, Práctica Profesional Supervisada, Electivas I–III y Proyecto Final de Carrera).
+> Si la base no está disponible, la API igualmente arranca.
+>
+> Solo las materias de 1.º año incluyen unidades temáticas iniciales y se sincronizan contra la
+> base al iniciar (`03624`, `03625`, `03627`, `03632` y `00901` salen del cronograma real de
+> cátedra, 2.º cuatrimestre 2026). Las materias de 2.º a 5.º año se cargan sin unidades iniciales
+> y **no** se sobreescriben al arrancar, para que la comunidad pueda cargarlas mediante propuestas
+> de unidades.
 >
 > El **usuario moderador** es opcional: se crea solo si configurás
 > `Seed__Moderator__Email` y `Seed__Moderator__Password`. No se promueve automáticamente

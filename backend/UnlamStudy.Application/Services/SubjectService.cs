@@ -166,6 +166,38 @@ public class SubjectService : ISubjectService
         return subjects.Select(subject => MapToDto(subject)).ToList();
     }
 
+    public async Task<IReadOnlyList<SubjectDto>> SeedAllSubjectsAsync(CancellationToken cancellationToken = default)
+    {
+        var existing = await _subjectRepository.GetAllAsync(cancellationToken);
+        var existingCodes = existing
+            .Select(subject => subject.Code)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var missing = new List<Subject>();
+
+        foreach (var subject in CurriculumSubjects.Create())
+        {
+            if (existingCodes.Add(subject.Code))
+            {
+                missing.Add(subject);
+            }
+        }
+
+        if (missing.Count == 0)
+        {
+            return existing.Select(subject => MapToDto(subject)).ToList();
+        }
+
+        await _subjectRepository.AddRangeAsync(missing, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return existing
+            .Concat(missing)
+            .OrderBy(subject => subject.Code, StringComparer.Ordinal)
+            .Select(subject => MapToDto(subject))
+            .ToList();
+    }
+
     private async Task<Dictionary<Guid, UserSubject>> GetUserSubjectMapAsync(
         Guid? userId,
         CancellationToken cancellationToken) =>
