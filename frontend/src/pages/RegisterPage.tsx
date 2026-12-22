@@ -117,7 +117,7 @@ export function RegisterPage() {
       footer={
         <>
           ¿Ya tenés cuenta?{' '}
-          <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+          <Link to="/login" className="font-semibold text-accent-text hover:underline">
             Iniciá sesión
           </Link>
         </>
@@ -173,8 +173,8 @@ export function RegisterPage() {
               placeholder="nombre.apellido@alumno.unlam.edu.ar"
               className="input"
             />
-            <p className="mt-1 text-xs text-slate-400">
-              Debe terminar en <span className="font-medium text-slate-500">@alumno.unlam.edu.ar</span>.
+            <p className="mt-1 text-xs text-muted">
+              Debe terminar en <span className="font-medium text-secondary">@alumno.unlam.edu.ar</span>.
             </p>
           </div>
 
@@ -193,7 +193,7 @@ export function RegisterPage() {
               placeholder="Mínimo 10 caracteres"
               className="input pr-11"
             />
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Usá al menos 10 caracteres. No uses la misma clave que en otros sitios.
             </p>
           </div>
@@ -202,7 +202,7 @@ export function RegisterPage() {
             {loading ? 'Enviando código…' : 'Crear cuenta y verificar correo'}
           </button>
 
-          <p className="text-center text-xs leading-relaxed text-slate-400">
+          <p className="text-center text-xs leading-relaxed text-muted">
             Al registrarte aceptás compartir material con fines educativos y respetar las normas de
             la comunidad.
           </p>

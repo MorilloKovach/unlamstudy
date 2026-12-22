@@ -146,13 +146,13 @@ export function DashboardPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
             {todayLabel}
           </p>
           <h1 className="page-title mt-1">
             {isAuthenticated ? `Hola, ${user?.fullName.split(/\s+/)[0] ?? ''}` : 'Materias de la carrera'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Ingeniería en Informática · UNLaM
           </p>
         </div>
@@ -170,10 +170,10 @@ export function DashboardPage() {
       </header>
 
       {!isAuthenticated && (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-gradient-to-r from-brand-50 to-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent-border bg-gradient-to-r from-accent-soft to-surface p-5">
           <div>
-            <p className="font-semibold text-slate-900">Creá tu cuenta institucional</p>
-            <p className="text-sm text-slate-500">
+            <p className="font-semibold text-primary">Creá tu cuenta institucional</p>
+            <p className="text-sm text-muted">
               Guardá tu progreso, marcá tus materias y sumá reputación compartiendo apuntes.
             </p>
           </div>
@@ -220,7 +220,7 @@ export function DashboardPage() {
         <section className="card p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="section-title">Tu progreso por materia</h2>
-            <Link to="/perfil" className="text-sm font-semibold text-brand-700 hover:underline">
+            <Link to="/perfil" className="text-sm font-semibold text-accent-text hover:underline">
               Ver detalle
             </Link>
           </div>
@@ -229,11 +229,11 @@ export function DashboardPage() {
               <Link
                 key={subject.subjectId}
                 to={`/subjects/${subject.subjectId}`}
-                className="rounded-xl border border-slate-100 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+                className="rounded-xl border border-line-faint p-3 transition-colors hover:border-accent-border hover:bg-accent-soft/30"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-semibold text-slate-800">{subject.subjectName}</p>
-                  <span className="badge bg-slate-100 text-slate-600">{subject.subjectCode}</span>
+                  <p className="truncate text-sm font-semibold text-secondary">{subject.subjectName}</p>
+                  <span className="badge bg-inset text-secondary">{subject.subjectCode}</span>
                 </div>
                 <div className="mt-2">
                   <ProgressBar
@@ -258,7 +258,7 @@ export function DashboardPage() {
             <h2 className="section-title">
               {isAuthenticated ? 'Mis materias' : 'Materias de la carrera'}
             </h2>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-muted">
               {isAuthenticated
                 ? 'Las materias que estás cursando tienen prioridad. Las aprobadas están en la sección siguiente.'
                 : 'Elegí una materia para ver apuntes, guías y exámenes.'}
@@ -266,7 +266,7 @@ export function DashboardPage() {
           </div>
 
           <div className="relative w-full sm:w-64">
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">
+            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint">
               <SearchIcon className="h-4 w-4" />
             </span>
             <input
@@ -315,22 +315,22 @@ export function DashboardPage() {
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
                       En curso
                     </h3>
-                    <span className="badge bg-emerald-50 text-emerald-700">
+                    <span className="badge bg-success-soft text-success">
                       {inProgress.length} {inProgress.length === 1 ? 'materia' : 'materias'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">Tu vista principal</p>
+                  <p className="text-xs text-faint">Tu vista principal</p>
                 </div>
 
                 {inProgress.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-6 text-center">
-                    <p className="text-sm font-medium text-slate-700">
+                  <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-5 py-6 text-center">
+                    <p className="text-sm font-medium text-secondary">
                       Todavía no marcaste materias en curso.
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted">
                       Usá el menú de cada tarjeta para agregarlas a “Mis materias”.
                     </p>
                   </div>
@@ -352,17 +352,17 @@ export function DashboardPage() {
             )}
 
             {(!searching || approved.length > 0) && (
-              <div className="rounded-2xl border border-sky-100 bg-sky-50/30 p-4 sm:p-5">
+              <div className="rounded-2xl border border-info-border bg-info-soft p-4 sm:p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-solid/15 text-info">
                       <MedalIcon className="h-4 w-4" />
                     </span>
                     <div>
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-sky-800">
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-info">
                         Materias aprobadas
                       </h3>
-                      <p className="text-xs text-sky-700/70">
+                      <p className="text-xs text-info/80">
                         {approvedAverage === null
                           ? 'Todavía no cargaste notas finales.'
                           : `Promedio ${approvedAverage.toLocaleString('es-AR', {
@@ -372,17 +372,17 @@ export function DashboardPage() {
                       </p>
                     </div>
                   </div>
-                  <span className="badge bg-white text-sky-700 ring-1 ring-sky-100">
+                  <span className="badge bg-surface text-info ring-1 ring-info-border">
                     {approved.length} {approved.length === 1 ? 'materia' : 'materias'}
                   </span>
                 </div>
 
                 {approved.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-sky-200 bg-white/70 px-5 py-6 text-center">
-                    <p className="text-sm font-medium text-slate-700">
+                  <div className="rounded-xl border border-dashed border-info-border bg-surface/70 px-5 py-6 text-center">
+                    <p className="text-sm font-medium text-secondary">
                       Todavía no tenés materias aprobadas.
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-muted">
                       Podés aprobar cualquier materia desde el menú de su tarjeta, con o sin nota.
                     </p>
                   </div>
@@ -407,20 +407,20 @@ export function DashboardPage() {
               <div>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                    <h3 className="text-sm font-semibold uppercase tracking-wide text-muted">
                       Explorar materias
                     </h3>
-                    <span className="badge bg-slate-100 text-slate-600">
+                    <span className="badge bg-inset text-secondary">
                       {catalog.length} {catalog.length === 1 ? 'materia' : 'materias'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-faint">
                     Aprobalas o agregalas a “Mis materias” desde su menú.
                   </p>
                 </div>
 
                 {catalog.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-5 py-6 text-center text-sm text-slate-500">
+                  <div className="rounded-2xl border border-dashed border-line bg-surface px-5 py-6 text-center text-sm text-muted">
                     Ya marcaste todas las materias del plan.
                   </div>
                 ) : (
@@ -447,38 +447,38 @@ export function DashboardPage() {
         <section className="grid gap-4 md:grid-cols-3">
           <Link
             to="/resources/new"
-            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-accent-border"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
               <FileTextIcon className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold text-slate-900 group-hover:text-brand-700">Compartir un apunte</p>
-              <p className="text-xs text-slate-500">Sumá 10 puntos al ser aprobado</p>
+              <p className="font-semibold text-primary group-hover:text-accent-text">Compartir un apunte</p>
+              <p className="text-xs text-muted">Sumá 10 puntos al ser aprobado</p>
             </div>
           </Link>
           <Link
             to="/exams/import"
-            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-accent-border"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-success-soft text-success">
               <ClipboardCheckIcon className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold text-slate-900 group-hover:text-brand-700">Importar examen</p>
-              <p className="text-xs text-slate-500">Cargá un parcial o final</p>
+              <p className="font-semibold text-primary group-hover:text-accent-text">Importar examen</p>
+              <p className="text-xs text-muted">Cargá un parcial o final</p>
             </div>
           </Link>
           <Link
             to="/guides/import"
-            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+            className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-accent-border"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-warning-soft text-warning">
               <BookOpenIcon className="h-5 w-5" />
             </span>
             <div>
-              <p className="font-semibold text-slate-900 group-hover:text-brand-700">Importar guía</p>
-              <p className="text-xs text-slate-500">Creá una guía interactiva</p>
+              <p className="font-semibold text-primary group-hover:text-accent-text">Importar guía</p>
+              <p className="text-xs text-muted">Creá una guía interactiva</p>
             </div>
           </Link>
         </section>

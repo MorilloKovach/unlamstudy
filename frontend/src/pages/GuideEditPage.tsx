@@ -83,14 +83,14 @@ function GuideEdit({ guideId }: { guideId?: string }) {
   }
 
   if (loading) {
-    return <p className="text-slate-500">Cargando guía…</p>
+    return <p className="text-muted">Cargando guía…</p>
   }
 
   if (!source) {
     return (
       <div className="space-y-4">
         <Alert variant="error">{error ?? 'No se encontró la guía.'}</Alert>
-        <Link to="/moderation" className="text-sm font-medium text-indigo-600 hover:underline">
+        <Link to="/moderation" className="text-sm font-medium text-highlight-text hover:underline">
           ← Volver a moderación
         </Link>
       </div>
@@ -100,8 +100,8 @@ function GuideEdit({ guideId }: { guideId?: string }) {
   return (
     <section className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Editar guía</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-bold text-primary">Editar guía</h1>
+        <p className="mt-1 text-sm text-muted">
           Editá el JSON y guardá los cambios. El recorrido del estudiante se actualiza al instante.
         </p>
       </header>
@@ -122,14 +122,14 @@ function GuideEdit({ guideId }: { guideId?: string }) {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <div>
-            <p className="font-medium text-slate-800">{source.title}</p>
-            <p className="text-xs text-slate-400">Estado: {guideStatusLabels[source.status]}</p>
+            <p className="font-medium text-primary">{source.title}</p>
+            <p className="text-xs text-muted">Estado: {guideStatusLabels[source.status]}</p>
           </div>
           <div className="flex gap-3">
-            <Link to={`/guides/${source.id}`} className="font-medium text-indigo-600 hover:underline">
+            <Link to={`/guides/${source.id}`} className="font-medium text-highlight-text hover:underline">
               Ver guía
             </Link>
             <button
@@ -138,7 +138,7 @@ function GuideEdit({ guideId }: { guideId?: string }) {
                 setLoading(true)
                 setReloadToken((token) => token + 1)
               }}
-              className="font-medium text-slate-500 hover:underline"
+              className="font-medium text-muted hover:text-primary hover:underline"
             >
               Restablecer
             </button>
@@ -150,13 +150,13 @@ function GuideEdit({ guideId }: { guideId?: string }) {
           onChange={(event) => setContent(event.target.value)}
           rows={24}
           spellCheck={false}
-          className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+          className="w-full rounded-lg border border-line-strong bg-subtle px-3 py-2 font-mono text-xs text-primary outline-none focus:border-highlight focus:ring-2 focus:ring-highlight-border"
         />
 
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent transition-colors hover:bg-highlight-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {saving ? 'Guardando…' : 'Guardar cambios'}
         </button>

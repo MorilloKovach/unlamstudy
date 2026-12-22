@@ -26,25 +26,25 @@ const kindMeta: Record<
   Subject: {
     label: 'Materia',
     icon: BookOpenIcon,
-    tone: 'bg-brand-50 text-brand-700',
+    tone: 'bg-accent-soft text-accent-text',
     href: (item) => `/subjects/${item.id}`,
   },
   Guide: {
     label: 'Guía',
     icon: BookOpenIcon,
-    tone: 'bg-emerald-50 text-emerald-700',
+    tone: 'bg-success-soft text-success',
     href: (item) => `/guides/${item.id}`,
   },
   Exam: {
     label: 'Examen',
     icon: ClipboardCheckIcon,
-    tone: 'bg-amber-50 text-amber-700',
+    tone: 'bg-warning-soft text-warning',
     href: (item) => `/exams/${item.id}`,
   },
   Resource: {
     label: 'Apunte',
     icon: FileTextIcon,
-    tone: 'bg-sky-50 text-sky-700',
+    tone: 'bg-info-soft text-info',
     href: (item) => item.url ?? `/subjects/${item.subjectId}`,
   },
 }
@@ -136,16 +136,16 @@ export function SearchPage() {
   return (
     <div className="space-y-6">
       <header>
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">Búsqueda global</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">Búsqueda global</p>
         <h1 className="page-title mt-1">Encontrá lo que necesitás</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-muted">
           Buscá por materia, título o descripción en apuntes, guías y exámenes.
         </p>
       </header>
 
       <div className="card p-3 sm:p-4">
         <div className="relative">
-          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint">
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-5 w-5">
               <path fillRule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.45 4.39l3.08 3.08a.75.75 0 1 1-1.06 1.06l-3.08-3.08A7 7 0 0 1 2 9Z" clipRule="evenodd" />
             </svg>
@@ -156,13 +156,13 @@ export function SearchPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Ej.: álgebra, parcial 1, matrices…"
-            className="input border-transparent bg-slate-50 py-3 pl-11 pr-4 text-base shadow-none"
+            className="input border-transparent bg-subtle py-3 pl-11 pr-4 text-base shadow-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-faint hover:bg-inset hover:text-secondary"
               aria-label="Limpiar búsqueda"
             >
               ×
@@ -180,13 +180,13 @@ export function SearchPage() {
                 onClick={() => setFilter(item.id)}
                 className={`shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
                   filter === item.id
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-slate-500 hover:bg-slate-100 hover:text-slate-800'
+                    ? 'bg-accent-soft text-accent-text'
+                    : 'text-muted hover:bg-inset hover:text-primary'
                 }`}
               >
                 {item.label}
                 {results && (
-                  <span className="ml-1.5 text-[10px] font-bold text-slate-400">{count}</span>
+                  <span className="ml-1.5 text-[10px] font-bold text-faint">{count}</span>
                 )}
               </button>
             )
@@ -217,9 +217,9 @@ export function SearchPage() {
 
       {!loading && filtered.length > 0 && (
         <section>
-          <p className="mb-3 text-sm text-slate-500">
+          <p className="mb-3 text-sm text-muted">
             {results?.total} {results?.total === 1 ? 'resultado' : 'resultados'} para{' '}
-            <span className="font-semibold text-slate-700">“{results?.query}”</span>
+            <span className="font-semibold text-secondary">“{results?.query}”</span>
           </p>
           <div className="space-y-2">
             {filtered.map((result) => {
@@ -232,7 +232,7 @@ export function SearchPage() {
                   to={meta.href(result)}
                   target={external ? '_blank' : undefined}
                   rel={external ? 'noreferrer' : undefined}
-                  className="card group flex items-start gap-4 p-4 transition-all hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-md"
+                  className="card group flex items-start gap-4 p-4 transition-all hover:-translate-y-0.5 hover:border-accent-border hover:shadow-md"
                 >
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}>
                     <Icon className="h-5 w-5" />
@@ -241,16 +241,16 @@ export function SearchPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className={`badge ${meta.tone}`}>{meta.label}</span>
                       {result.kind !== 'Subject' && (
-                        <span className="text-xs font-medium text-slate-400">{result.subjectName}</span>
+                        <span className="text-xs font-medium text-muted">{result.subjectName}</span>
                       )}
                     </div>
-                    <h2 className="mt-1 font-semibold text-slate-900 group-hover:text-brand-700">
+                    <h2 className="mt-1 font-semibold text-primary group-hover:text-accent-text">
                       {result.title}
                     </h2>
-                    <p className="mt-0.5 line-clamp-1 text-sm text-slate-500">{result.subtitle}</p>
-                    <p className="mt-1 text-xs text-slate-400">{formatDate(result.createdAt)}</p>
+                    <p className="mt-0.5 line-clamp-1 text-sm text-muted">{result.subtitle}</p>
+                    <p className="mt-1 text-xs text-faint">{formatDate(result.createdAt)}</p>
                   </div>
-                  <span className="mt-3 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500">
+                  <span className="mt-3 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-accent-text">
                     →
                   </span>
                 </Link>
@@ -269,15 +269,15 @@ export function SearchPage() {
                 <Link
                   key={subject.id}
                   to={`/subjects/${subject.id}`}
-                  className="card group flex items-center justify-between gap-3 p-4 transition-all hover:border-brand-200"
+                  className="card group flex items-center justify-between gap-3 p-4 transition-all hover:border-accent-border"
                 >
                   <div className="min-w-0">
-                    <span className="badge bg-brand-50 text-brand-700">{subject.code}</span>
-                    <p className="mt-1 truncate font-semibold text-slate-900 group-hover:text-brand-700">
+                    <span className="badge bg-accent-soft text-accent-text">{subject.code}</span>
+                    <p className="mt-1 truncate font-semibold text-primary group-hover:text-accent-text">
                       {subject.name}
                     </p>
                   </div>
-                  <span className="text-slate-300 group-hover:text-brand-500">→</span>
+                  <span className="text-faint group-hover:text-accent-text">→</span>
                 </Link>
               ))}
               {subjects.length === 0 && (
@@ -291,14 +291,14 @@ export function SearchPage() {
 
           <div className="card h-fit p-5">
             <h2 className="section-title">Búsquedas frecuentes</h2>
-            <p className="mt-1 text-sm text-slate-500">Atajos para empezar.</p>
+            <p className="mt-1 text-sm text-muted">Atajos para empezar.</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {['Álgebra', 'Matrices', 'Parcial 1', 'Inglés', 'Análisis', 'Programación'].map((term) => (
                 <button
                   key={term}
                   type="button"
                   onClick={() => setQuery(term)}
-                  className="rounded-full border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700"
+                  className="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-secondary transition-colors hover:border-accent-border hover:bg-accent-soft hover:text-accent-text"
                 >
                   {term}
                 </button>

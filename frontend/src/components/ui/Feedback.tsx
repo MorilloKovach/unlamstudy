@@ -33,8 +33,8 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
+    <span className="inline-flex items-center gap-2 text-sm text-muted">
+      <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
       {label}
     </span>
   )
@@ -54,13 +54,13 @@ export function EmptyState({
   return (
     <div className="card flex flex-col items-center justify-center px-6 py-12 text-center">
       <span
-        className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400"
+        className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-subtle text-faint"
         aria-hidden="true"
       >
         {icon}
       </span>
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      {description && <p className="mt-1 max-w-md text-sm text-slate-500">{description}</p>}
+      <h2 className="text-base font-semibold text-primary">{title}</h2>
+      {description && <p className="mt-1 max-w-md text-sm text-muted">{description}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   )

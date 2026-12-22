@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 type AlertVariant = 'error' | 'success' | 'info'
 
 const variantClasses: Record<AlertVariant, string> = {
-  error: 'border-red-200 bg-red-50 text-red-700',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-  info: 'border-sky-200 bg-sky-50 text-sky-700',
+  error: 'border-danger-border bg-danger-soft text-danger',
+  success: 'border-success-border bg-success-soft text-success',
+  info: 'border-info-border bg-info-soft text-info',
 }
 
 export function Alert({ variant = 'info', children }: { variant?: AlertVariant; children: ReactNode }) {

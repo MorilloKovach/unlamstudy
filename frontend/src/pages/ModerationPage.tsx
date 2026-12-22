@@ -69,24 +69,24 @@ export function ModerationPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">Moderación</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">Moderación</p>
           <h1 className="page-title mt-1">Panel de moderación</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Revisá los aportes pendientes de la comunidad. Al aprobar un apunte nuevo o una
             estructura de unidades, el autor gana 10 puntos; al aprobar una edición, 5.
           </p>
         </div>
-        <span className="badge bg-amber-50 text-amber-700">Solo Moderadores y Admins</span>
+        <span className="badge bg-warning-soft text-warning">Solo Moderadores y Admins</span>
       </header>
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 shadow-card">
         {moderationTabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             type="button"
             onClick={() => setTab(id)}
             className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-              tab === id ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+              tab === id ? 'bg-accent text-white shadow-sm' : 'text-secondary hover:bg-inset'
             }`}
           >
             <Icon className="h-4 w-4" />
@@ -165,7 +165,7 @@ function ResourcesModeration() {
       {loading && <ListSkeleton rows={3} />}
 
       {!loading && !error && resources.length === 0 && (
-        <EmptyState icon={<CheckIcon className="h-7 w-7 text-emerald-600" />} title="No hay apuntes pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
+        <EmptyState icon={<CheckIcon className="h-7 w-7 text-success" />} title="No hay apuntes pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
       )}
 
       {!loading && resources.length > 0 && (
@@ -174,11 +174,11 @@ function ResourcesModeration() {
             <article key={resource.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <span className="badge bg-brand-50 text-brand-700">{resourceTypeLabels[resource.resourceType]}</span>
-                  <h2 className="mt-2 font-semibold text-slate-900">{resource.title}</h2>
-                  <p className="text-xs text-slate-400">Enviado el {formatDate(resource.createdAt)}</p>
+                  <span className="badge bg-accent-soft text-accent-text">{resourceTypeLabels[resource.resourceType]}</span>
+                  <h2 className="mt-2 font-semibold text-primary">{resource.title}</h2>
+                  <p className="text-xs text-faint">Enviado el {formatDate(resource.createdAt)}</p>
                   {resource.resourceType === 'Note' ? (
-                    <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div className="mt-3 max-h-72 overflow-y-auto rounded-xl border border-line bg-subtle px-4 py-3">
                       <MarkdownView content={resource.content ?? ''} />
                     </div>
                   ) : resource.url ? (
@@ -186,7 +186,7 @@ function ResourcesModeration() {
                       href={resource.url}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="mt-2 inline-block break-all text-sm font-medium text-brand-600 hover:underline"
+                      className="mt-2 inline-block break-all text-sm font-medium text-accent-text hover:underline"
                     >
                       {resource.url}
                     </a>
@@ -285,7 +285,7 @@ function ProposalsModeration() {
 
       {!loading && !error && proposals.length === 0 && (
         <EmptyState
-          icon={<CheckIcon className="h-7 w-7 text-emerald-600" />}
+          icon={<CheckIcon className="h-7 w-7 text-success" />}
           title="No hay propuestas pendientes"
           description="Las mejoras que envíen los alumnos van a aparecer acá para compararlas con la versión publicada."
         />
@@ -295,22 +295,22 @@ function ProposalsModeration() {
         <div className="space-y-4">
           {proposals.map((proposal) => (
             <article key={proposal.id} className="card overflow-hidden">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 px-5 py-4">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-line-faint px-5 py-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="badge bg-brand-50 text-brand-700">Propuesta de edición</span>
-                    <span className="text-[11px] font-medium text-slate-400">
+                    <span className="badge bg-accent-soft text-accent-text">Propuesta de edición</span>
+                    <span className="text-[11px] font-medium text-faint">
                       {proposal.subjectName} · U{proposal.unitNumber}: {proposal.unitTitle}
                     </span>
                   </div>
-                  <h2 className="mt-2 font-semibold text-slate-900">{proposal.proposedTitle}</h2>
-                  <p className="text-xs text-slate-400">
-                    Enviada por <span className="font-medium text-slate-600">{proposal.authorName}</span>{' '}
+                  <h2 className="mt-2 font-semibold text-primary">{proposal.proposedTitle}</h2>
+                  <p className="text-xs text-faint">
+                    Enviada por <span className="font-medium text-secondary">{proposal.authorName}</span>{' '}
                     el {formatDate(proposal.createdAt)} · versión base {proposal.baseVersion}
                   </p>
                   {proposal.changeSummary && (
-                    <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                      <span className="font-semibold text-slate-700">Motivo: </span>
+                    <p className="mt-2 rounded-lg bg-subtle px-3 py-2 text-sm text-secondary">
+                      <span className="font-semibold text-primary">Motivo: </span>
                       {proposal.changeSummary}
                     </p>
                   )}
@@ -330,7 +330,7 @@ function ProposalsModeration() {
               </div>
 
               {proposal.isStale && (
-                <div className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800">
+                <div className="border-b border-warning-border bg-warning-soft px-5 py-3 text-sm text-warning">
                   El apunte ya está en la versión {proposal.currentVersion}, distinta de la versión{' '}
                   {proposal.baseVersion} sobre la que se creó esta propuesta. No se puede aprobar:
                   pedile al autor que la rehaga sobre el contenido vigente o rechazala.
@@ -338,12 +338,12 @@ function ProposalsModeration() {
               )}
 
               <div className="grid gap-4 p-5 lg:grid-cols-2">
-                <section className="rounded-xl border border-slate-200">
-                  <header className="border-b border-slate-100 bg-slate-50 px-4 py-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <section className="overflow-hidden rounded-xl border border-line">
+                  <header className="border-b border-line-faint bg-subtle px-4 py-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                       Versión publicada · v{proposal.currentVersion}
                     </p>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-800">
+                    <p className="mt-0.5 truncate text-sm font-medium text-primary">
                       {proposal.currentTitle}
                     </p>
                   </header>
@@ -352,12 +352,12 @@ function ProposalsModeration() {
                   </div>
                 </section>
 
-                <section className="rounded-xl border border-emerald-200">
-                  <header className="border-b border-emerald-100 bg-emerald-50 px-4 py-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                <section className="overflow-hidden rounded-xl border border-accent-border">
+                  <header className="border-b border-accent-border bg-accent-soft px-4 py-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-accent-text">
                       Propuesta
                     </p>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-800">
+                    <p className="mt-0.5 truncate text-sm font-medium text-primary">
                       {proposal.proposedTitle}
                     </p>
                   </header>
@@ -445,7 +445,7 @@ function ExamsModeration() {
       {loading && <ListSkeleton rows={3} />}
 
       {!loading && !error && exams.length === 0 && (
-        <EmptyState icon={<CheckIcon className="h-7 w-7 text-emerald-600" />} title="No hay exámenes pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
+        <EmptyState icon={<CheckIcon className="h-7 w-7 text-success" />} title="No hay exámenes pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
       )}
 
       {!loading && exams.length > 0 && (
@@ -454,15 +454,15 @@ function ExamsModeration() {
             <article key={exam.id} className="card p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <span className="badge bg-amber-50 text-amber-700">
+                  <span className="badge bg-warning-soft text-warning">
                     {examTypeLabels[exam.examType]}
                     {exam.model > 0 ? ` · Modelo ${exam.model}` : ''}
                   </span>
-                  <h2 className="mt-2 font-semibold text-slate-900">{exam.title}</h2>
-                  <p className="text-xs text-slate-400">
+                  <h2 className="mt-2 font-semibold text-primary">{exam.title}</h2>
+                  <p className="text-xs text-faint">
                     {exam.sectionCount} secciones · {exam.itemCount} ítems · {formatDate(exam.createdAt)}
                   </p>
-                  {exam.description && <p className="mt-1 text-sm text-slate-600">{exam.description}</p>}
+                  {exam.description && <p className="mt-1 text-sm text-secondary">{exam.description}</p>}
                 </div>
                 <Actions
                   busy={busyId === exam.id}
@@ -550,7 +550,7 @@ function GuidesModeration() {
       {loading && <ListSkeleton rows={3} />}
 
       {!loading && !error && guides.length === 0 && (
-        <EmptyState icon={<CheckIcon className="h-7 w-7 text-emerald-600" />} title="No hay guías pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
+        <EmptyState icon={<CheckIcon className="h-7 w-7 text-success" />} title="No hay guías pendientes" description="Todo al día. Los nuevos aportes van a aparecer acá." />
       )}
 
       {!loading && guides.length > 0 && (
@@ -562,17 +562,17 @@ function GuidesModeration() {
               <article key={guide.id} className="card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <span className="badge bg-emerald-50 text-emerald-700">Guía de estudio</span>
-                    <h2 className="mt-2 font-semibold text-slate-900">{guide.title}</h2>
-                    <p className="text-xs text-slate-400">
+                    <span className="badge bg-accent-soft text-accent-text">Guía de estudio</span>
+                    <h2 className="mt-2 font-semibold text-primary">{guide.title}</h2>
+                    <p className="text-xs text-faint">
                       {guide.topicCount} temas · {guide.questionCount} preguntas · {formatDate(guide.createdAt)}
                     </p>
-                    {guide.description && <p className="mt-1 text-sm text-slate-600">{guide.description}</p>}
-                    <Link to={`/guides/${guide.id}`} className="mt-2 inline-block text-sm font-semibold text-brand-600 hover:underline">
+                    {guide.description && <p className="mt-1 text-sm text-secondary">{guide.description}</p>}
+                    <Link to={`/guides/${guide.id}`} className="mt-2 inline-block text-sm font-semibold text-accent-text hover:underline">
                       Previsualizar guía →
                     </Link>
                     {isOwnGuide && (
-                      <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                      <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">
                         Tu propia guía no puede aprobarse desde tu cuenta: necesita la revisión de otro
                         moderador o administrador.
                       </p>
@@ -675,7 +675,7 @@ function UnitsModeration() {
 
       {!loading && !error && proposals.length === 0 && (
         <EmptyState
-          icon={<CheckIcon className="h-7 w-7 text-emerald-600" />}
+          icon={<CheckIcon className="h-7 w-7 text-success" />}
           title="No hay propuestas de unidades pendientes"
           description="Las estructuras que propongan los alumnos van a aparecer acá para revisarlas."
         />
@@ -691,26 +691,26 @@ function UnitsModeration() {
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="badge bg-brand-50 text-brand-700">
+                      <span className="badge bg-accent-soft text-accent-text">
                         Estructura de unidades
                       </span>
-                      <span className="text-[11px] font-medium text-slate-400">
+                      <span className="text-[11px] font-medium text-faint">
                         {proposal.units.length}{' '}
                         {proposal.units.length === 1 ? 'unidad propuesta' : 'unidades propuestas'}
                       </span>
                     </div>
-                    <h2 className="mt-2 font-semibold text-slate-900">{proposal.subjectName}</h2>
-                    <p className="text-xs text-slate-400">
+                    <h2 className="mt-2 font-semibold text-primary">{proposal.subjectName}</h2>
+                    <p className="text-xs text-faint">
                       Enviada por{' '}
-                      <span className="font-medium text-slate-600">{proposal.authorName}</span> el{' '}
+                      <span className="font-medium text-secondary">{proposal.authorName}</span> el{' '}
                       {formatDate(proposal.createdAt)}
                       {proposal.updatedAt
                         ? ` · editada el ${formatDate(proposal.updatedAt)}`
                         : ''}
                     </p>
                     {proposal.changeSummary && (
-                      <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-                        <span className="font-semibold text-slate-700">Motivo: </span>
+                      <p className="mt-2 rounded-lg bg-subtle px-3 py-2 text-sm text-secondary">
+                        <span className="font-semibold text-primary">Motivo: </span>
                         {proposal.changeSummary}
                       </p>
                     )}
@@ -719,15 +719,15 @@ function UnitsModeration() {
                       {proposal.units.map((unit) => (
                         <li
                           key={`${proposal.id}-${unit.unitNumber}-${unit.title}`}
-                          className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 bg-white px-3 py-1.5 text-sm"
+                          className="flex flex-wrap items-center gap-2 rounded-lg border border-line-faint bg-surface px-3 py-1.5 text-sm"
                         >
-                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-xs font-bold text-brand-700">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-accent-soft text-xs font-bold text-accent-text">
                             {unit.unitNumber}
                           </span>
-                          <span className="text-slate-700">{unit.title}</span>
+                          <span className="text-secondary">{unit.title}</span>
                           <span
                             className={`text-[10px] font-semibold uppercase tracking-wide ${
-                              unit.existingUnitId ? 'text-sky-600' : 'text-emerald-600'
+                              unit.existingUnitId ? 'text-info' : 'text-success'
                             }`}
                           >
                             {unit.existingUnitId ? 'existente' : 'nueva'}
@@ -736,13 +736,13 @@ function UnitsModeration() {
                       ))}
                     </ol>
 
-                    <p className="mt-3 text-xs text-slate-400">
+                    <p className="mt-3 text-xs text-faint">
                       Al aprobar, las unidades con apuntes que no figuren en la propuesta se
                       conservan automáticamente.
                     </p>
 
                     {isOwnProposal && (
-                      <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                      <p className="mt-2 rounded-lg bg-warning-soft px-3 py-2 text-xs text-warning">
                         Tu propia propuesta no puede aprobarse desde tu cuenta: necesita la revisión
                         de otro moderador o administrador.
                       </p>
@@ -819,7 +819,7 @@ function Actions({
         disabled={busy || approveDisabled}
         title={approveDisabled ? approveDisabledTitle : undefined}
         onClick={onApprove}
-        className="btn btn-sm bg-emerald-600 text-white hover:bg-emerald-700"
+        className="btn btn-sm bg-accent text-white hover:bg-accent-hover"
       >
         Aprobar
       </button>
@@ -848,11 +848,11 @@ function RejectDialog({
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl animate-fade-in">
-        <h2 className="text-lg font-bold text-slate-900">Rechazar aporte</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          Vas a rechazar <span className="font-semibold text-slate-700">“{title}”</span>. El motivo es
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay px-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-pop animate-fade-in">
+        <h2 className="text-lg font-bold text-primary">Rechazar aporte</h2>
+        <p className="mt-1 text-sm text-muted">
+          Vas a rechazar <span className="font-semibold text-primary">“{title}”</span>. El motivo es
           opcional y lo verá su autor en “Mis aportes”.
         </p>
         <label className="label mt-4" htmlFor="reject-reason">Motivo (opcional)</label>

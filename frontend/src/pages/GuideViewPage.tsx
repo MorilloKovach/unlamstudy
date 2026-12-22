@@ -44,7 +44,7 @@ function GuideView({ guideId }: { guideId?: string }) {
   }, [guideId])
 
   if (loading) {
-    return <p className="text-slate-500">Cargando guía…</p>
+    return <p className="text-muted">Cargando guía…</p>
   }
 
   if (error || !guide) {

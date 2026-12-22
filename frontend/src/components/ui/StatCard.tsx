@@ -14,20 +14,20 @@ export function StatCard({
   tone?: 'brand' | 'emerald' | 'amber' | 'sky' | 'slate'
 }) {
   const tones = {
-    brand: 'bg-brand-50 text-brand-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-    amber: 'bg-amber-50 text-amber-700',
-    sky: 'bg-sky-50 text-sky-700',
-    slate: 'bg-slate-100 text-slate-600',
+    brand: 'bg-accent-soft text-accent-text',
+    emerald: 'bg-success-soft text-success',
+    amber: 'bg-warning-soft text-warning',
+    sky: 'bg-info-soft text-info',
+    slate: 'bg-inset text-secondary',
   }
 
   return (
     <div className="card p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-medium uppercase tracking-wide text-institutional-500">{label}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value}</p>
-          {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
+          <p className="truncate text-xs font-medium uppercase tracking-wide text-muted">{label}</p>
+          <p className="mt-1 text-2xl font-bold tracking-tight text-primary">{value}</p>
+          {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
         </div>
         {icon && (
           <span
@@ -52,9 +52,9 @@ export function ProgressBar({
   tone?: 'brand' | 'emerald' | 'amber'
 }) {
   const colors = {
-    brand: 'bg-brand-600',
-    emerald: 'bg-emerald-500',
-    amber: 'bg-amber-500',
+    brand: 'bg-accent',
+    emerald: 'bg-success-solid',
+    amber: 'bg-warning-solid',
   }
   const clamped = Math.max(0, Math.min(100, Math.round(value)))
 
@@ -62,11 +62,11 @@ export function ProgressBar({
     <div>
       {label && (
         <div className="mb-1.5 flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-600">{label}</span>
-          <span className="font-semibold text-slate-700">{clamped}%</span>
+          <span className="font-medium text-secondary">{label}</span>
+          <span className="font-semibold text-primary">{clamped}%</span>
         </div>
       )}
-      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className="h-2 overflow-hidden rounded-full bg-inset">
         <div
           className={`h-full rounded-full transition-all duration-500 ${colors[tone]}`}
           style={{ width: `${clamped}%` }}

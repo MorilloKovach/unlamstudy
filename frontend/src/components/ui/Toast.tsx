@@ -12,18 +12,18 @@ interface Toast {
 
 const kindStyles: Record<ToastKind, { wrapper: string; icon: string; symbol: string }> = {
   success: {
-    wrapper: 'border-emerald-200 bg-white',
-    icon: 'bg-emerald-100 text-emerald-700',
+    wrapper: 'border-success-border bg-elevated',
+    icon: 'bg-success-soft text-success',
     symbol: '',
   },
   error: {
-    wrapper: 'border-red-200 bg-white',
-    icon: 'bg-red-100 text-red-700',
+    wrapper: 'border-danger-border bg-elevated',
+    icon: 'bg-danger-soft text-danger',
     symbol: '!',
   },
   info: {
-    wrapper: 'border-sky-200 bg-white',
-    icon: 'bg-sky-100 text-sky-700',
+    wrapper: 'border-info-border bg-elevated',
+    icon: 'bg-info-soft text-info',
     symbol: 'i',
   },
 }
@@ -60,19 +60,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           return (
             <div
               key={toast.id}
-              className={`animate-fade-in pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-lg shadow-slate-900/10 ${styles.wrapper}`}
+              className={`animate-fade-in pointer-events-auto flex items-start gap-3 rounded-xl border p-3.5 shadow-pop ${styles.wrapper}`}
             >
               <span
                 className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${styles.icon}`}
               >
                 {toast.kind === 'success' ? <CheckIcon className="h-3.5 w-3.5" /> : styles.symbol}
               </span>
-              <p className="flex-1 text-sm font-medium text-slate-700">{toast.message}</p>
+              <p className="flex-1 text-sm font-medium text-primary">{toast.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Cerrar notificación"
-                className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+                className="rounded-md p-1 text-muted transition-colors hover:bg-inset hover:text-primary"
               >
                 ×
               </button>

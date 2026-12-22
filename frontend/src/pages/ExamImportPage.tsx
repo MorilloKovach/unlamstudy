@@ -122,8 +122,8 @@ export function ExamImportPage() {
   return (
     <section className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Importar examen</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-bold text-primary">Importar examen</h1>
+        <p className="mt-1 text-sm text-muted">
           Pegá el JSON del parcial. Se valida el formato y queda pendiente de moderación antes de publicarse.
         </p>
       </header>
@@ -146,16 +146,16 @@ export function ExamImportPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-card">
         <div>
-          <label htmlFor="subject" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="subject" className="mb-1 block text-sm font-medium text-secondary">
             Materia
           </label>
           <select
             id="subject"
             value={subjectId}
             onChange={(event) => setSubjectId(event.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="w-full rounded-lg border border-line-strong bg-subtle px-3 py-2 text-sm text-primary outline-none focus:border-highlight focus:ring-2 focus:ring-highlight-border"
           >
             {subjects.length === 0 && <option value="">Cargando materias…</option>}
             {subjects.map((subject) => (
@@ -165,7 +165,7 @@ export function ExamImportPage() {
             ))}
           </select>
           {englishSubject && (
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Por defecto se sugiere {englishSubject.name}.
             </p>
           )}
@@ -173,21 +173,21 @@ export function ExamImportPage() {
 
         <div>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="content" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="content" className="block text-sm font-medium text-secondary">
               JSON del examen
             </label>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setContent(exampleJson)}
-                className="text-xs font-medium text-indigo-600 hover:underline"
+                className="text-xs font-medium text-highlight-text hover:underline"
               >
                 Ejemplo con opciones
               </button>
               <button
                 type="button"
                 onClick={() => setContent(mathExampleJson)}
-                className="text-xs font-medium text-indigo-600 hover:underline"
+                className="text-xs font-medium text-highlight-text hover:underline"
               >
                 Ejemplo de desarrollo
               </button>
@@ -200,9 +200,9 @@ export function ExamImportPage() {
             rows={16}
             spellCheck={false}
             placeholder='{ "evaluacion": "...", "secciones": [ ... ] }'
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="w-full rounded-lg border border-line-strong bg-subtle px-3 py-2 font-mono text-xs text-primary outline-none placeholder:text-faint focus:border-highlight focus:ring-2 focus:ring-highlight-border"
           />
-          <p className="mt-1 text-xs text-slate-400">
+          <p className="mt-1 text-xs text-muted">
             También se acepta el formato de ejercicios de desarrollo: un arreglo "ejercicios" con "enunciado" e
             "incisos". Cada inciso puede traer su desarrollo paso a paso ("pasos": [...] o "resolucion_detallada" con
             líneas "Paso 1:", "Paso 2:", ...) y su "respuesta_final": el alumno los revela de a uno y después se
@@ -213,7 +213,7 @@ export function ExamImportPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent transition-colors hover:bg-highlight-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Importando…' : 'Importar examen'}
         </button>

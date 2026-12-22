@@ -68,21 +68,21 @@ export function MarkdownEditor({
   const tooLong = value.length > maxLength
   const missing = value.length < minLength
   const counterClass = tooLong
-    ? 'text-red-600'
+    ? 'text-danger'
     : missing
-      ? 'text-amber-600'
-      : 'text-emerald-600'
+      ? 'text-warning'
+      : 'text-accent-text'
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-300 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
+    <div className="overflow-hidden rounded-xl border border-line-strong bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-subtle px-3 py-2">
         <div className="flex gap-1">
           <button
             type="button"
             onClick={() => setTab('write')}
             aria-selected={tab === 'write'}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              tab === 'write' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+              tab === 'write' ? 'bg-surface text-primary shadow-card' : 'text-muted hover:text-primary'
             }`}
           >
             Escribir
@@ -92,7 +92,7 @@ export function MarkdownEditor({
             onClick={() => setTab('preview')}
             aria-selected={tab === 'preview'}
             className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-              tab === 'preview' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+              tab === 'preview' ? 'bg-surface text-primary shadow-card' : 'text-muted hover:text-primary'
             }`}
           >
             Vista previa
@@ -108,7 +108,7 @@ export function MarkdownEditor({
               aria-label={item.title}
               disabled={disabled || tab === 'preview'}
               onClick={() => insertSyntax(item.before, item.after, item.placeholder)}
-              className="rounded-md px-2 py-1 text-xs font-semibold text-slate-500 transition-colors hover:bg-white hover:text-slate-900 disabled:opacity-40"
+              className="rounded-md px-2 py-1 text-xs font-semibold text-muted transition-colors hover:bg-surface hover:text-primary disabled:opacity-40"
             >
               {item.label}
             </button>
@@ -126,20 +126,20 @@ export function MarkdownEditor({
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
           spellCheck
-          className="min-h-[22rem] w-full resize-y border-0 bg-white px-4 py-3 font-mono text-sm leading-6 text-slate-800 outline-none placeholder:text-slate-400 focus:ring-0"
+          className="min-h-[22rem] w-full resize-y border-0 bg-surface px-4 py-3 font-mono text-sm leading-6 text-secondary outline-none placeholder:text-faint focus:ring-0"
         />
       ) : (
         <div className="min-h-[22rem] px-4 py-3">
           {value.trim() ? (
             <MarkdownView content={value} />
           ) : (
-            <p className="text-sm text-slate-400">La vista previa va a aparecer acá.</p>
+            <p className="text-sm text-muted">La vista previa va a aparecer acá.</p>
           )}
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 text-xs">
-        <span className="text-slate-400">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-3 py-2 text-xs">
+        <span className="text-muted">
           Markdown: <code>#</code> título, <code>**negrita**</code>, <code>-</code> listas,{' '}
           <code>|</code> tablas y <code>$...$</code> fórmulas.
         </span>

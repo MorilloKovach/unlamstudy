@@ -6,6 +6,7 @@ import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { RoleRoute } from './components/RoleRoute'
 import { ToastProvider } from './components/ui/Toast'
+import { ThemeProvider } from './theme/ThemeProvider'
 
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((module) => ({ default: module.DashboardPage })),
@@ -64,43 +65,45 @@ const SubmitResourcePage = lazy(() =>
 
 function App() {
   return (
-    <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route element={<Layout />}>
-                <Route index element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/buscar" element={<SearchPage />} />
-                <Route path="/ranking" element={<RankingPage />} />
-                <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
-                <Route path="/exams/:examId" element={<ExamViewPage />} />
-                <Route path="/guides/:guideId" element={<GuideViewPage />} />
-                <Route path="/subjects/:subjectId/practice/:mode" element={<ExamPracticePage />} />
+    <ThemeProvider>
+      <ErrorBoundary>
+        <ToastProvider>
+          <AuthProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route index element={<LandingPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/buscar" element={<SearchPage />} />
+                  <Route path="/ranking" element={<RankingPage />} />
+                  <Route path="/subjects/:subjectId" element={<SubjectDetailPage />} />
+                  <Route path="/exams/:examId" element={<ExamViewPage />} />
+                  <Route path="/guides/:guideId" element={<GuideViewPage />} />
+                  <Route path="/subjects/:subjectId/practice/:mode" element={<ExamPracticePage />} />
 
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/perfil" element={<ProfilePage />} />
-                  <Route path="/resources/new" element={<SubmitResourcePage />} />
-                  <Route path="/notes/:noteId/propose" element={<ProposeNoteEditPage />} />
-                  <Route path="/exams/import" element={<ExamImportPage />} />
-                  <Route path="/guides/import" element={<GuideImportPage />} />
+                  <Route element={<ProtectedRoute />}>
+                    <Route path="/perfil" element={<ProfilePage />} />
+                    <Route path="/resources/new" element={<SubmitResourcePage />} />
+                    <Route path="/notes/:noteId/propose" element={<ProposeNoteEditPage />} />
+                    <Route path="/exams/import" element={<ExamImportPage />} />
+                    <Route path="/guides/import" element={<GuideImportPage />} />
+                  </Route>
+
+                  <Route element={<RoleRoute roles={['Moderator', 'Admin']} />}>
+                    <Route path="/moderation" element={<ModerationPage />} />
+                    <Route path="/guides/:guideId/edit" element={<GuideEditPage />} />
+                  </Route>
+
+                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
-
-                <Route element={<RoleRoute roles={['Moderator', 'Admin']} />}>
-                  <Route path="/moderation" element={<ModerationPage />} />
-                  <Route path="/guides/:guideId/edit" element={<GuideEditPage />} />
-                </Route>
-
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ErrorBoundary>
+              </Routes>
+            </BrowserRouter>
+          </AuthProvider>
+        </ToastProvider>
+      </ErrorBoundary>
+    </ThemeProvider>
   )
 }
 

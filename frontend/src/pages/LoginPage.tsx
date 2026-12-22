@@ -114,7 +114,7 @@ export function LoginPage() {
       footer={
         <>
           ¿No tenés cuenta?{' '}
-          <Link to="/register" className="font-semibold text-brand-700 hover:underline">
+          <Link to="/register" className="font-semibold text-accent-text hover:underline">
             Registrate gratis
           </Link>
         </>
@@ -174,7 +174,7 @@ export function LoginPage() {
             {loading ? 'Ingresando…' : 'Ingresar'}
           </button>
 
-          <p className="text-center text-xs leading-relaxed text-slate-400">
+          <p className="text-center text-xs leading-relaxed text-muted">
             Usá el email que te asignó la universidad. Si te pedimos un código, vence a los 10 minutos.
           </p>
         </form>

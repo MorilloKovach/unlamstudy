@@ -141,33 +141,33 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
 
   return (
     <div className="space-y-6">
-      <nav className="flex items-center gap-2 text-sm text-slate-400">
-        <Link to="/dashboard" className="hover:text-brand-700">Materias</Link>
+      <nav className="flex items-center gap-2 text-sm text-muted">
+        <Link to="/dashboard" className="hover:text-accent-text">Materias</Link>
         <span>/</span>
-        <span className="truncate text-slate-600">{subject.name}</span>
+        <span className="truncate text-secondary">{subject.name}</span>
       </nav>
 
-      <header className="relative overflow-hidden rounded-3xl border border-brand-100 bg-gradient-to-br from-white via-white to-brand-50 p-6 shadow-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-brand-100/60 blur-2xl" />
+      <header className="relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-surface via-surface to-accent-soft p-6 shadow-card sm:p-8">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-accent-soft-strong/60 blur-2xl" />
         <div className="relative flex flex-wrap items-start justify-between gap-5">
           <div className="max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="badge bg-brand-600 text-white">{subject.code}</span>
-              <span className="badge bg-white text-slate-600 ring-1 ring-slate-200">Año {subject.year}</span>
+              <span className="badge bg-accent text-white">{subject.code}</span>
+              <span className="badge bg-surface text-secondary ring-1 ring-line">Año {subject.year}</span>
               {subject.isApproved ? (
-                <span className="badge bg-sky-50 text-sky-700">
+                <span className="badge bg-info-soft text-info">
                   Aprobada{subject.grade !== null ? ` · Nota ${subject.grade}` : ' · Sin nota'}
                 </span>
               ) : (
                 subject.isMine && (
-                  <span className="badge bg-emerald-50 text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Cursando
+                  <span className="badge bg-success-soft text-success">
+                    <span className="h-1.5 w-1.5 rounded-full bg-success-solid" /> Cursando
                   </span>
                 )
               )}
             </div>
-            <h1 className="mt-3 text-3xl font-bold tracking-tight text-slate-900">{subject.name}</h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-primary">{subject.name}</h1>
+            <p className="mt-2 text-sm text-muted">
               {totalContents > 0
                 ? `${subject.resourceCount} apuntes · ${subject.guideCount} guías · ${subject.examCount} exámenes`
                 : 'Todavía no hay contenido publicado para esta materia.'}
@@ -192,9 +192,9 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
               { label: 'Completadas', value: subject.myCompletedGuides },
               { label: 'Exámenes', value: subject.myExamAttempts },
             ].map((item) => (
-              <div key={item.label} className="rounded-xl border border-white/80 bg-white/80 px-3 py-2 text-center">
-                <p className="text-lg font-bold text-slate-900">{item.value}</p>
-                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{item.label}</p>
+              <div key={item.label} className="rounded-xl border border-line bg-surface/80 px-3 py-2 text-center">
+                <p className="text-lg font-bold text-primary">{item.value}</p>
+                <p className="text-[10px] font-medium uppercase tracking-wide text-faint">{item.label}</p>
               </div>
             ))}
           </div>
@@ -212,7 +212,7 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
 
       {isAuthenticated && <UnitProposalsSection subject={subject} />}
 
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1 shadow-card">
         {tabs.map((item) => {
           const Icon = item.icon
           const count =
@@ -229,15 +229,15 @@ function SubjectDetail({ subjectId }: { subjectId?: string }) {
               onClick={() => setTab(item.id)}
               className={`flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
                 tab === item.id
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-accent text-white shadow-sm'
+                  : 'text-secondary hover:bg-inset hover:text-primary'
               }`}
             >
               <Icon className="h-4 w-4" />
               {item.label}
               <span
                 className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  tab === item.id ? 'bg-white/20' : 'bg-slate-100 text-slate-500'
+                  tab === item.id ? 'bg-white/20' : 'bg-inset text-muted'
                 }`}
               >
                 {count}
@@ -313,13 +313,13 @@ function ApprovalCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="section-title">Estado de la materia</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Marcala como aprobada con o sin nota final. La nota es la del acta de la cursada:
             es independiente de los exámenes y prácticas de la plataforma.
           </p>
         </div>
         {subject.isApproved && (
-          <span className="badge bg-sky-50 text-sky-700">
+          <span className="badge bg-info-soft text-info">
             Aprobada{subject.grade !== null ? ` · Nota ${subject.grade}` : ' · Sin nota'}
           </span>
         )}
@@ -349,7 +349,7 @@ function ApprovalCard({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-slate-400">Opcional, entera de 4 a 10.</p>
+          <p className="mt-1 text-xs text-faint">Opcional, entera de 4 a 10.</p>
         </div>
         <button
           type="button"
@@ -439,19 +439,19 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="section-title flex items-center gap-2">
-            <LayersIcon className="h-4 w-4 text-brand-600" />
+            <LayersIcon className="h-4 w-4 text-accent-text" />
             Estructura de unidades
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-slate-500">
+          <p className="mt-1 max-w-2xl text-sm text-muted">
             Proponé el listado completo de unidades de la materia. Un moderador lo revisa y, al
             aprobarse, las unidades con apuntes se conservan y las que quites sin contenido se
             eliminan.
           </p>
         </div>
         {pending ? (
-          <span className="badge bg-amber-50 text-amber-700">Propuesta pendiente</span>
+          <span className="badge bg-warning-soft text-warning">Propuesta pendiente</span>
         ) : (
-          <span className="badge bg-slate-100 text-slate-600">
+          <span className="badge bg-inset text-secondary">
             {subject.units.length}{' '}
             {subject.units.length === 1 ? 'unidad publicada' : 'unidades publicadas'}
           </span>
@@ -465,7 +465,7 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
       )}
 
       {loading && !editing && (
-        <p className="mt-4 text-sm text-slate-400">Cargando tus propuestas…</p>
+        <p className="mt-4 text-sm text-muted">Cargando tus propuestas…</p>
       )}
 
       {!loading && !editing && !pending && (
@@ -480,13 +480,13 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
       )}
 
       {!loading && !editing && pending && (
-        <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
+        <div className="mt-4 rounded-2xl border border-warning-border bg-warning-soft p-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-sm font-semibold text-amber-900">
+              <p className="text-sm font-semibold text-warning">
                 Esperando revisión de un moderador
               </p>
-              <p className="text-xs text-amber-700">
+              <p className="text-xs text-warning/80">
                 Enviada el {formatDate(pending.createdAt)}
                 {pending.updatedAt ? ` · editada el ${formatDate(pending.updatedAt)}` : ''}
               </p>
@@ -532,8 +532,8 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
           </div>
 
           {pending.changeSummary && (
-            <p className="mt-3 rounded-lg bg-white/80 px-3 py-2 text-sm text-slate-600">
-              <span className="font-semibold text-slate-700">Resumen: </span>
+            <p className="mt-3 rounded-lg bg-surface/80 px-3 py-2 text-sm text-secondary">
+              <span className="font-semibold text-primary">Resumen: </span>
               {pending.changeSummary}
             </p>
           )}
@@ -542,13 +542,13 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
             {pending.units.map((unit) => (
               <li
                 key={`${unit.unitNumber}-${unit.title}`}
-                className="flex items-center gap-2 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-sm"
+                className="flex items-center gap-2 rounded-lg border border-warning-border bg-surface px-3 py-1.5 text-sm"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-xs font-bold text-amber-800">
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-warning-solid/15 text-xs font-bold text-warning">
                   {unit.unitNumber}
                 </span>
-                <span className="text-slate-700">{unit.title}</span>
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                <span className="text-secondary">{unit.title}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-faint">
                   {unit.existingUnitId ? 'existente' : 'nueva'}
                 </span>
               </li>
@@ -568,37 +568,37 @@ function UnitProposalsSection({ subject }: { subject: SubjectOverview }) {
       )}
 
       {!editing && history.length > 0 && (
-        <div className="mt-5 border-t border-slate-100 pt-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+        <div className="mt-5 border-t border-line-faint pt-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-faint">
             Historial de propuestas
           </h3>
           <ul className="mt-2 space-y-2">
             {history.slice(0, 5).map((proposal) => (
               <li
                 key={proposal.id}
-                className="rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                className="rounded-xl border border-line px-4 py-3 text-sm"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
                     className={`badge ${
                       proposal.status === 'Approved'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-rose-50 text-rose-700'
+                        ? 'bg-success-soft text-success'
+                        : 'bg-danger-soft text-danger'
                     }`}
                   >
                     {unitProposalStatusLabels[proposal.status]}
                   </span>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-faint">
                     {formatDate(proposal.updatedAt ?? proposal.createdAt)}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted">
                   {proposal.units.length}{' '}
                   {proposal.units.length === 1 ? 'unidad propuesta' : 'unidades propuestas'}
                   {proposal.changeSummary ? ` · ${proposal.changeSummary}` : ''}
                 </p>
                 {proposal.status === 'Rejected' && proposal.reviewNote && (
-                  <p className="mt-1 text-xs text-rose-600">Motivo: {proposal.reviewNote}</p>
+                  <p className="mt-1 text-xs text-danger">Motivo: {proposal.reviewNote}</p>
                 )}
               </li>
             ))}
@@ -680,7 +680,7 @@ function UnitProposalForm({
   }
 
   return (
-    <div className="mt-4 space-y-4 rounded-2xl border border-brand-100 bg-brand-50/30 p-4">
+    <div className="mt-4 space-y-4 rounded-2xl border border-accent-border bg-accent-soft/30 p-4">
       <Alert variant="info">
         La propuesta reemplaza el listado completo de la materia. Las unidades existentes
         conservan sus apuntes; las que quites se eliminan solo si no tienen contenido.
@@ -692,7 +692,7 @@ function UnitProposalForm({
         {drafts.map((draft, index) => (
           <div
             key={draft.key}
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3"
+            className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface p-3"
           >
             <label className="sr-only" htmlFor={`unit-number-${draft.key}`}>
               Número de la unidad {index + 1}
@@ -721,8 +721,8 @@ function UnitProposalForm({
             <span
               className={`badge ${
                 draft.existingUnitId
-                  ? 'bg-sky-50 text-sky-700'
-                  : 'bg-emerald-50 text-emerald-700'
+                  ? 'bg-info-soft text-info'
+                  : 'bg-success-soft text-success'
               }`}
             >
               {draft.existingUnitId ? 'Existente' : 'Nueva'}
@@ -756,7 +756,7 @@ function UnitProposalForm({
           placeholder="Ej.: agrego la unidad 5 y actualizo los títulos según el programa 2026."
           onChange={(event) => setChangeSummary(event.target.value)}
         />
-        <p className="mt-1 text-xs text-slate-400">{changeSummary.length}/300 caracteres.</p>
+        <p className="mt-1 text-xs text-faint">{changeSummary.length}/300 caracteres.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -803,10 +803,10 @@ function ResourcesTab({
           <UnitCard key={unit.id} unit={unit} isAuthenticated={isAuthenticated} />
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line-strong bg-surface px-5 py-4">
         <div>
-          <p className="text-sm font-semibold text-slate-800">¿Tenés material de esta materia?</p>
-          <p className="text-xs text-slate-500">
+          <p className="text-sm font-semibold text-primary">¿Tenés material de esta materia?</p>
+          <p className="text-xs text-muted">
             Escribí un apunte Markdown y ganá 10 puntos de reputación al aprobarse.
           </p>
         </div>
@@ -871,30 +871,30 @@ function UnitCard({
       <button
         type="button"
         onClick={handleToggle}
-        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50"
+        className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-subtle"
       >
         <span className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-sm font-bold text-brand-700">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-sm font-bold text-accent-text">
             {unit.unitNumber}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-medium text-slate-800">{unit.title}</span>
-            <span className="block text-xs text-slate-400">
+            <span className="block truncate font-medium text-primary">{unit.title}</span>
+            <span className="block text-xs text-faint">
               {unit.resourceCount} {unit.resourceCount === 1 ? 'apunte disponible' : 'apuntes disponibles'}
             </span>
           </span>
         </span>
-        <span className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}>⌄</span>
+        <span className={`text-muted transition-transform ${open ? 'rotate-180' : ''}`}>⌄</span>
       </button>
 
       {open && (
-        <div className="space-y-4 border-t border-slate-100 px-4 py-4 sm:px-5">
+        <div className="space-y-4 border-t border-line-faint px-4 py-4 sm:px-5">
           {loading && <ListSkeleton rows={2} />}
           {error && <Alert variant="error">{error}</Alert>}
 
           {!loading && !error && resources.length === 0 && (
-            <div className="rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center">
-              <p className="text-sm text-slate-500">
+            <div className="rounded-xl border border-dashed border-line-strong px-4 py-5 text-center">
+              <p className="text-sm text-muted">
                 Todavía no hay apuntes aprobados para esta unidad.
               </p>
               {isAuthenticated && (
@@ -912,17 +912,17 @@ function UnitCard({
           {!loading && !error && notes.length > 0 && (
             <div className="space-y-4">
               {notes.map((note) => (
-                <article key={note.id} className="rounded-2xl border border-slate-200 bg-white">
-                  <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+                <article key={note.id} className="rounded-2xl border border-line bg-surface">
+                  <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line-faint px-4 py-3 sm:px-5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="badge bg-emerald-50 text-emerald-700">Apunte</span>
-                        <span className="text-[11px] font-medium text-slate-400">
+                        <span className="badge bg-accent-soft text-accent-text">Apunte</span>
+                        <span className="text-[11px] font-medium text-faint">
                           Versión {note.version ?? 1}
                         </span>
                       </div>
-                      <h3 className="mt-1 text-base font-semibold text-slate-900">{note.title}</h3>
-                      <p className="text-xs text-slate-400">
+                      <h3 className="mt-1 text-base font-semibold text-primary">{note.title}</h3>
+                      <p className="text-xs text-faint">
                         Actualizado el {formatDate(note.updatedAt ?? note.createdAt)}
                       </p>
                     </div>
@@ -946,7 +946,7 @@ function UnitCard({
 
           {!loading && !error && links.length > 0 && (
             <div>
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-faint">
                 Enlaces externos
               </p>
               <ul className="space-y-2">
@@ -956,18 +956,18 @@ function UnitCard({
                       href={resource.url ?? '#'}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-line-faint px-4 py-3 transition-colors hover:border-accent-border hover:bg-accent-soft/40"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-medium text-slate-800">
+                        <span className="block truncate text-sm font-medium text-primary">
                           {resource.title}
                         </span>
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-faint">
                           {resourceTypeLabels[resource.resourceType]} ·{' '}
                           {formatDate(resource.createdAt)}
                         </span>
                       </span>
-                      <span className="shrink-0 text-sm font-semibold text-brand-600">Abrir ↗</span>
+                      <span className="shrink-0 text-sm font-semibold text-accent-text">Abrir ↗</span>
                     </a>
                   </li>
                 ))}
@@ -978,7 +978,7 @@ function UnitCard({
           {!loading && !error && isAuthenticated && resources.length > 0 && (
             <Link
               to={`/resources/new?unitId=${unit.id}`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent-text hover:underline"
             >
               <PlusIcon className="h-4 w-4" />
               Escribir otro apunte para esta unidad
@@ -1002,7 +1002,7 @@ function GuidesTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">Guías interactivas con lectura y preguntas de autoevaluación.</p>
+        <p className="text-sm text-muted">Guías interactivas con lectura y preguntas de autoevaluación.</p>
         {isAuthenticated && (
           <Link to="/guides/import" className="btn btn-secondary btn-sm">
             + Importar guía
@@ -1030,16 +1030,16 @@ function GuidesTab({
           {guides.map((guide) => (
             <article key={guide.id} className="card flex flex-col p-5">
               <div className="flex items-start justify-between gap-2">
-                <span className="badge bg-emerald-50 text-emerald-700">Guía de estudio</span>
+                <span className="badge bg-accent-soft text-accent-text">Guía de estudio</span>
                 {isModerator && (
-                  <Link to={`/guides/${guide.id}/edit`} className="text-xs font-semibold text-slate-500 hover:text-brand-700">
+                  <Link to={`/guides/${guide.id}/edit`} className="text-xs font-semibold text-muted hover:text-accent-text">
                     Editar
                   </Link>
                 )}
               </div>
-              <h3 className="mt-2 font-semibold text-slate-900">{guide.title}</h3>
-              {guide.description && <p className="mt-1 line-clamp-2 text-sm text-slate-500">{guide.description}</p>}
-              <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-400">
+              <h3 className="mt-2 font-semibold text-primary">{guide.title}</h3>
+              {guide.description && <p className="mt-1 line-clamp-2 text-sm text-muted">{guide.description}</p>}
+              <div className="mt-3 flex flex-wrap gap-2 text-xs text-faint">
                 <span>{guide.topicCount} temas</span>
                 <span>·</span>
                 <span>{guide.questionCount} preguntas</span>
@@ -1073,7 +1073,7 @@ function ExamsTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted">
           Corregí tus respuestas al instante y guardá el resultado para seguir tu evolución.
         </p>
         {isAuthenticated && (
@@ -1103,26 +1103,26 @@ function ExamsTab({
           <div className="grid gap-3 sm:grid-cols-2">
             <Link
               to={`/subjects/${subjectId}/practice/quick`}
-              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-accent-border"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-accent-text">
                 <BoltIcon className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold text-slate-900 group-hover:text-emerald-700">Práctica rápida</p>
-                <p className="text-xs text-slate-500">Una selección corta de ítems</p>
+                <p className="font-semibold text-primary group-hover:text-accent-text">Práctica rápida</p>
+                <p className="text-xs text-muted">Una selección corta de ítems</p>
               </div>
             </Link>
             <Link
               to={`/subjects/${subjectId}/practice/mixed`}
-              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-brand-200"
+              className="card group flex items-center gap-4 p-5 transition-all hover:-translate-y-0.5 hover:border-accent-border"
             >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-warning-soft text-warning">
                 <ShuffleIcon className="h-5 w-5" />
               </span>
               <div>
-                <p className="font-semibold text-slate-900 group-hover:text-emerald-700">Práctica mixta</p>
-                <p className="text-xs text-slate-500">Mezcla ítems de varios exámenes</p>
+                <p className="font-semibold text-primary group-hover:text-accent-text">Práctica mixta</p>
+                <p className="text-xs text-muted">Mezcla ítems de varios exámenes</p>
               </div>
             </Link>
           </div>
@@ -1131,8 +1131,8 @@ function ExamsTab({
             {exams.map((exam) => (
               <div key={exam.id} className="card flex flex-wrap items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="truncate font-medium text-slate-800">{exam.title}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="truncate font-medium text-primary">{exam.title}</p>
+                  <p className="text-xs text-faint">
                     {examTypeLabels[exam.examType]}
                     {exam.model > 0 ? ` · Modelo ${exam.model}` : ''} · {exam.itemCount} ítems ·{' '}
                     {formatDate(exam.createdAt)}

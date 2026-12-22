@@ -123,13 +123,13 @@ export function ProposeNoteEditPage() {
     return (
       <div className="mx-auto max-w-2xl">
         <div className="card p-6">
-          <span className="badge bg-emerald-50 text-emerald-700">Propuesta enviada</span>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Tu propuesta quedó en revisión</h1>
-          <p className="mt-2 text-sm text-slate-600">
+          <span className="badge bg-success-soft text-success">Propuesta enviada</span>
+          <h1 className="mt-3 text-2xl font-bold text-primary">Tu propuesta quedó en revisión</h1>
+          <p className="mt-2 text-sm text-secondary">
             El apunte publicado sigue mostrando la versión aprobada. Cuando un moderador acepte tu
             propuesta, se actualizará el contenido y vas a sumar 5 puntos de reputación.
           </p>
-          <p className="mt-2 text-xs text-slate-400">
+          <p className="mt-2 text-xs text-muted">
             Podés tener una sola propuesta pendiente por apunte. Si necesitás corregirla, esperá la
             revisión.
           </p>
@@ -149,28 +149,28 @@ export function ProposeNoteEditPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <nav className="mb-2 flex items-center gap-2 text-sm text-slate-400">
-          <button type="button" onClick={() => navigate(-1)} className="hover:text-brand-700">
+        <nav className="mb-2 flex items-center gap-2 text-sm text-muted">
+          <button type="button" onClick={() => navigate(-1)} className="hover:text-accent-text">
             ← Volver al apunte
           </button>
         </nav>
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">
           Edición colaborativa
         </p>
         <h1 className="page-title mt-1">Proponer una mejora</h1>
-        <p className="mt-2 text-slate-500">
+        <p className="mt-2 text-muted">
           Editá el contenido actual y explicá brevemente el cambio. La versión publicada no se
           modifica hasta que un moderador apruebe la propuesta.
         </p>
-        <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-500">
-          <span className="badge bg-slate-100 text-slate-600">Versión actual: {note.version ?? 1}</span>
-          <span className="badge bg-slate-100 text-slate-600">
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted">
+          <span className="badge bg-inset text-secondary">Versión actual: {note.version ?? 1}</span>
+          <span className="badge bg-inset text-secondary">
             Publicado el {new Date(note.createdAt).toLocaleDateString('es-AR')}
           </span>
         </div>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
         {error && <Alert variant="error">{error}</Alert>}
 
         <div>
@@ -178,7 +178,7 @@ export function ProposeNoteEditPage() {
             <label htmlFor="title" className="label mb-0">
               Título
             </label>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-faint">
               {title.trim().length} / {MAX_TITLE}
             </span>
           </div>
@@ -211,9 +211,9 @@ export function ProposeNoteEditPage() {
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <label htmlFor="summary" className="label mb-0">
-              Motivo o resumen del cambio <span className="font-normal text-slate-400">(opcional)</span>
+              Motivo o resumen del cambio <span className="font-normal text-muted">(opcional)</span>
             </label>
-            <span className="text-xs text-slate-400">
+            <span className="text-xs text-faint">
               {changeSummary.length} / {MAX_SUMMARY}
             </span>
           </div>
@@ -228,7 +228,7 @@ export function ProposeNoteEditPage() {
           />
         </div>
 
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+        <div className="rounded-xl border border-warning-border bg-warning-soft px-4 py-3 text-xs text-warning">
           El apunte publicado no cambia hasta que la propuesta sea aprobada. Si otra edición se
           aprueba antes, la tuya puede quedar desactualizada y el moderador deberá pedirte que la
           rehagas sobre la versión vigente.

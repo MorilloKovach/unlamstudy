@@ -116,8 +116,8 @@ export function GuideImportPage() {
   return (
     <section className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Importar guía de estudio</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-bold text-primary">Importar guía de estudio</h1>
+        <p className="mt-1 text-sm text-muted">
           Pegá (o subí) el JSON de tu resumen dividido en temas, con sus rondas de Verdadero/Falso y Multiple
           Choice. Todas las guías quedan pendientes hasta que otro moderador o administrador las revise y
           apruebe; nadie puede aprobar la propia.
@@ -139,16 +139,16 @@ export function GuideImportPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-xl border border-line bg-surface p-6 shadow-card">
         <div>
-          <label htmlFor="subject" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="subject" className="mb-1 block text-sm font-medium text-secondary">
             Materia
           </label>
           <select
             id="subject"
             value={subjectId}
             onChange={(event) => setSubjectId(event.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="w-full rounded-lg border border-line-strong bg-subtle px-3 py-2 text-sm text-primary outline-none focus:border-highlight focus:ring-2 focus:ring-highlight-border"
           >
             {subjects.length === 0 && <option value="">Cargando materias…</option>}
             {subjects.map((subject) => (
@@ -158,27 +158,27 @@ export function GuideImportPage() {
             ))}
           </select>
           {suggestedSubject && (
-            <p className="mt-1 text-xs text-slate-400">Por defecto se sugiere {suggestedSubject.name}.</p>
+            <p className="mt-1 text-xs text-muted">Por defecto se sugiere {suggestedSubject.name}.</p>
           )}
         </div>
 
         <div>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="content" className="block text-sm font-medium text-slate-700">
+            <label htmlFor="content" className="block text-sm font-medium text-secondary">
               JSON de la guía
             </label>
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-xs font-medium text-slate-500 hover:underline"
+                className="text-xs font-medium text-secondary hover:underline"
               >
                 Subir archivo .json
               </button>
               <button
                 type="button"
                 onClick={() => setContent(exampleJson)}
-                className="text-xs font-medium text-indigo-600 hover:underline"
+                className="text-xs font-medium text-highlight-text hover:underline"
               >
                 Cargar ejemplo
               </button>
@@ -198,14 +198,14 @@ export function GuideImportPage() {
             rows={16}
             spellCheck={false}
             placeholder='{ "titulo": "...", "temas": [ ... ] }'
-            className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+            className="w-full rounded-lg border border-line-strong bg-subtle px-3 py-2 font-mono text-xs text-primary outline-none placeholder:text-faint focus:border-highlight focus:ring-2 focus:ring-highlight-border"
           />
         </div>
 
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+          className="w-full rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent transition-colors hover:bg-highlight-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {loading ? 'Importando…' : 'Importar guía'}
         </button>
