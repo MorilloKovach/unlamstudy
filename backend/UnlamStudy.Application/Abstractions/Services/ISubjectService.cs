@@ -50,4 +50,10 @@ public interface ISubjectService
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<SubjectDto>> SeedFirstYearSubjectsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Carga de forma idempotente todas las materias del plan vigente (1.º a 5.º año),
+    /// insertando únicamente las que todavía no existen según su código.
+    /// </summary>
+    Task<IReadOnlyList<SubjectDto>> SeedAllSubjectsAsync(CancellationToken cancellationToken = default);
 }
