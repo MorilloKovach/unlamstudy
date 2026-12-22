@@ -173,7 +173,7 @@ Plataforma centralizada e interactiva para estudiantes de Ingeniería Informáti
 **Objetivo:** Cargar todas las materias de 2do a 5to año de Ingeniería Informática (plan vigente) y construir un mapa interactivo de correlatividades conectado al historial del alumno.
 
 * **Backend:**
-  - Seed completo de materias de 2do, 3er, 4to y 5to año de Ingeniería Informática (datos validados a partir de plan oficial / CSV).
+  - ✅ Seed completo de materias de 2do, 3er, 4to y 5to año de Ingeniería Informática (datos validados a partir de plan oficial / CSV).
   - Modelado de correlatividades (`SubjectPrerequisite`: materias requeridas para cursar/aprobar y materias que desbloquea hacia adelante).
   - Endpoint de estado académico / árbol de correlatividades que calcule automáticamente por usuario qué materias están **Aprobadas**, **Habilitadas para cursar** o **Bloqueadas**.
 * **Frontend:**
