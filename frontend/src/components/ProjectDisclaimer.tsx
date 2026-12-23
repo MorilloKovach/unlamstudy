@@ -4,7 +4,7 @@
  */
 export function ProjectDisclaimer({ className = '' }: { className?: string }) {
   return (
-    <p className={`text-xs leading-relaxed text-slate-500 ${className}`.trim()}>
+    <p className={`text-xs leading-relaxed text-muted ${className}`.trim()}>
       UNLaM Study es un proyecto independiente desarrollado por estudiantes para la comunidad de
       Ingeniería Informática de la UNLaM. No es un sistema oficial ni está avalado formalmente por la
       universidad.

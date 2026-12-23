@@ -96,7 +96,7 @@ function Practice({ subjectId, mode }: { subjectId?: string; mode: PracticeMode 
   const subtitle = subjectName ? `${subjectName} · ${blocks.length} sección(es)` : undefined
 
   if (loading) {
-    return <p className="text-slate-500">Preparando la práctica…</p>
+    return <p className="text-muted">Preparando la práctica…</p>
   }
 
   if (error) {
@@ -125,7 +125,7 @@ function Practice({ subjectId, mode }: { subjectId?: string; mode: PracticeMode 
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+          className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-secondary hover:bg-inset"
         >
           <RefreshIcon className="h-4 w-4" />
           Otra práctica

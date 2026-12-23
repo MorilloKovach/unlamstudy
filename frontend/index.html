@@ -6,6 +6,39 @@
     <meta name="theme-color" content="#059669" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>UNLaM Study</title>
+    <script>
+      (function () {
+        var mode = 'system';
+        try {
+          var stored = window.localStorage.getItem('unlam-study-theme');
+          if (stored === 'light' || stored === 'dark' || stored === 'system') mode = stored;
+        } catch (error) {}
+        var dark = mode === 'dark';
+        if (mode === 'system') {
+          try {
+            dark = Boolean(
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches,
+            );
+          } catch (error) {
+            dark = false;
+          }
+        }
+        var theme = dark ? 'dark' : 'light';
+        var root = document.documentElement;
+        root.setAttribute('data-theme', theme);
+        root.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', dark ? '#0a0a0a' : '#059669');
+      })();
+    </script>
+    <style>
+      html {
+        background-color: #f8fafc;
+      }
+      html[data-theme='dark'] {
+        background-color: #0a0a0a;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

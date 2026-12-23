@@ -48,7 +48,7 @@ function ExamView({ examId }: { examId?: string }) {
   }, [examId])
 
   if (loading) {
-    return <p className="text-slate-500">Cargando examen…</p>
+    return <p className="text-muted">Cargando examen…</p>
   }
 
   if (error || !exam) {

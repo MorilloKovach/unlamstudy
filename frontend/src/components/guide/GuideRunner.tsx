@@ -155,14 +155,14 @@ export function GuideRunner({ guide, onBack, backLabel = 'Volver' }: GuideRunner
     <section>
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{guide.title}</h1>
-          {guide.description && <p className="text-sm text-slate-500">{guide.description}</p>}
+          <h1 className="text-2xl font-bold text-primary">{guide.title}</h1>
+          {guide.description && <p className="text-sm text-muted">{guide.description}</p>}
         </div>
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-secondary hover:bg-inset"
           >
             ← {backLabel}
           </button>
@@ -190,8 +190,8 @@ export function GuideRunner({ guide, onBack, backLabel = 'Volver' }: GuideRunner
           <TopicProgress topicIndex={topicIndex} topicCount={topics.length} phase={phase} />
 
           {phase === 'read' ? (
-            <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-xl font-semibold text-slate-900">
+            <article className="rounded-2xl border border-line bg-surface p-6 shadow-card">
+              <h2 className="text-xl font-semibold text-primary">
                 {topic.number}. {topic.title}
               </h2>
               <div className="mt-4 space-y-4">
@@ -202,7 +202,7 @@ export function GuideRunner({ guide, onBack, backLabel = 'Volver' }: GuideRunner
               <button
                 type="button"
                 onClick={startQuestions}
-                className="mt-6 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+                className="mt-6 rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent hover:bg-highlight-hover"
               >
                 Comenzar ronda de preguntas →
               </button>
@@ -241,10 +241,10 @@ function TopicProgress({
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-      <span className="rounded-full bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-700">
+      <span className="rounded-full bg-highlight-soft px-2.5 py-1 font-semibold text-highlight-text">
         Tema {topicIndex + 1} de {topicCount}
       </span>
-      <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">{phaseLabel}</span>
+      <span className="rounded-full bg-inset px-2.5 py-1 font-medium text-secondary">{phaseLabel}</span>
     </div>
   )
 }
@@ -280,17 +280,17 @@ function QuestionPhase({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">
+        <h2 className="text-lg font-semibold text-primary">
           {topic.number}. {topic.title}
         </h2>
         <div className="flex items-center gap-2">
-          <span className="text-sm text-slate-500">
+          <span className="text-sm text-muted">
             Pregunta {questionIndex + 1} de {round.length}
           </span>
           <button
             type="button"
             onClick={onToggleContent}
-            className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm font-medium text-secondary hover:bg-inset"
           >
             {showContent ? 'Ocultar resumen' : 'Ver resumen'}
           </button>
@@ -298,7 +298,7 @@ function QuestionPhase({
       </div>
 
       {showContent && (
-        <article className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
+        <article className="rounded-2xl border border-line bg-subtle p-5">
           <div className="space-y-4">
             {topic.content.map((block, index) => (
               <BlockView key={index} block={block} />
@@ -332,7 +332,7 @@ function QuestionPhase({
         <button
           type="button"
           onClick={onNext}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+          className="rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent hover:bg-highlight-hover"
         >
           {lastQuestion ? (hasNextRound ? 'Ir a Multiple Choice →' : 'Ir al próximo tema →') : 'Siguiente pregunta →'}
         </button>
@@ -363,8 +363,8 @@ function TrueFalseCard({
   const correctValue = feedback?.correctAnswer === 'Verdadero' ? 'true' : 'false'
 
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <p className="font-medium text-slate-900">{statement}</p>
+    <article className="rounded-2xl border border-line bg-surface p-6 shadow-card">
+      <p className="font-medium text-primary">{statement}</p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {options.map((option) => (
@@ -405,8 +405,8 @@ function MultipleChoiceCard({
   onAnswer: (kind: GuideQuizKind, index: number, answer: string) => void
 }) {
   return (
-    <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-      <p className="font-medium text-slate-900">{prompt}</p>
+    <article className="rounded-2xl border border-line bg-surface p-6 shadow-card">
+      <p className="font-medium text-primary">{prompt}</p>
 
       <div className="mt-4 space-y-3">
         {options.map((option, index) => (
@@ -453,13 +453,13 @@ function stateOf(isChosen: boolean, isCorrect: boolean, answered: boolean): Opti
 function optionClass(state: OptionState): string {
   switch (state) {
     case 'correct':
-      return 'border-emerald-400 bg-emerald-50 text-emerald-800'
+      return 'border-success-border-strong bg-success-soft text-success'
     case 'wrong':
-      return 'border-red-400 bg-red-50 text-red-800'
+      return 'border-danger-border-strong bg-danger-soft text-danger'
     case 'chosen':
-      return 'border-indigo-400 bg-indigo-50 text-indigo-800'
+      return 'border-highlight-border-strong bg-highlight-soft text-highlight-text'
     default:
-      return 'border-slate-300 text-slate-700 hover:bg-slate-100'
+      return 'border-line-strong text-secondary hover:bg-inset'
   }
 }
 
@@ -467,7 +467,9 @@ function FeedbackView({ feedback }: { feedback: Feedback }) {
   return (
     <div
       className={`mt-4 rounded-lg border p-4 text-sm ${
-        feedback.correct ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-red-200 bg-red-50 text-red-800'
+        feedback.correct
+          ? 'border-success-border bg-success-soft text-success'
+          : 'border-danger-border bg-danger-soft text-danger'
       }`}
     >
       {feedback.correct ? (
@@ -484,12 +486,12 @@ function FeedbackView({ feedback }: { feedback: Feedback }) {
 
 function BlockView({ block }: { block: GuideBlock }) {
   if (block.type === 'Heading') {
-    return <h3 className="font-semibold text-slate-900">{block.text}</h3>
+    return <h3 className="font-semibold text-primary">{block.text}</h3>
   }
 
   if (block.type === 'List') {
     return (
-      <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">
+      <ul className="list-disc space-y-1 pl-5 text-sm text-secondary">
         {block.items.map((item, index) => (
           <li key={index}>{item}</li>
         ))}
@@ -497,7 +499,7 @@ function BlockView({ block }: { block: GuideBlock }) {
     )
   }
 
-  return <p className="text-sm leading-relaxed text-slate-700">{block.text}</p>
+  return <p className="text-sm leading-relaxed text-secondary">{block.text}</p>
 }
 
 function DoneScreen({
@@ -521,31 +523,31 @@ function DoneScreen({
   const percentage = totalQuestions === 0 ? 0 : Math.round((correct / totalQuestions) * 100)
 
   return (
-    <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-6">
-      <p className="text-sm font-medium text-indigo-700">Guía completada</p>
-      <p className="mt-1 text-3xl font-bold text-indigo-900">
+    <div className="rounded-2xl border border-highlight-border bg-highlight-soft p-6">
+      <p className="text-sm font-medium text-highlight-text">Guía completada</p>
+      <p className="mt-1 text-3xl font-bold text-highlight-text">
         {correct} / {totalQuestions} correctas
       </p>
-      <p className="text-sm text-indigo-700">
+      <p className="text-sm text-highlight-text">
         {percentage}% de aciertos en {topicCount} tema{topicCount === 1 ? '' : 's'}
       </p>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-lg border border-indigo-200 bg-white px-4 py-3">
-          <p className="text-sm font-medium text-slate-700">Verdadero/Falso</p>
-          <p className="text-lg font-semibold text-slate-900">
+        <div className="rounded-lg border border-highlight-border bg-surface px-4 py-3">
+          <p className="text-sm font-medium text-secondary">Verdadero/Falso</p>
+          <p className="text-lg font-semibold text-primary">
             {tfScore.correct} / {tfScore.total}
           </p>
         </div>
-        <div className="rounded-lg border border-indigo-200 bg-white px-4 py-3">
-          <p className="text-sm font-medium text-slate-700">Multiple Choice</p>
-          <p className="text-lg font-semibold text-slate-900">
+        <div className="rounded-lg border border-highlight-border bg-surface px-4 py-3">
+          <p className="text-sm font-medium text-secondary">Multiple Choice</p>
+          <p className="text-lg font-semibold text-primary">
             {mcScore.correct} / {mcScore.total}
           </p>
         </div>
       </div>
 
-      <p className="mt-4 text-xs font-medium text-indigo-700" aria-live="polite">
+      <p className="mt-4 text-xs font-medium text-highlight-text" aria-live="polite">
         {!isAuthenticated && 'Iniciá sesión para guardar tu progreso.'}
         {isAuthenticated && saveStatus === 'saving' && 'Guardando progreso…'}
         {isAuthenticated && saveStatus === 'saved' && 'Progreso guardado.'}
@@ -555,7 +557,7 @@ function DoneScreen({
       <button
         type="button"
         onClick={onRestart}
-        className="mt-5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700"
+        className="mt-5 rounded-lg bg-highlight px-4 py-2.5 text-sm font-semibold text-white shadow-accent hover:bg-highlight-hover"
       >
         Repetir guía
       </button>

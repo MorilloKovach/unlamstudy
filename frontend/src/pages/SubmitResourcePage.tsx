@@ -109,16 +109,16 @@ export function SubmitResourcePage() {
   return (
     <div className="mx-auto max-w-3xl">
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-widest text-brand-600">Aportes</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-accent-text">Aportes</p>
         <h1 className="page-title mt-1">Escribir un apunte</h1>
-        <p className="mt-2 text-slate-500">
+        <p className="mt-2 text-muted">
           Redactá el apunte en Markdown. Queda pendiente hasta que un moderador lo apruebe; recién
-          entonces se muestra en la unidad y suma <strong className="text-slate-700">10 puntos</strong> a
+          entonces se muestra en la unidad y suma <strong className="text-secondary">10 puntos</strong> a
           tu reputación.
         </p>
       </header>
 
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+      <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6">
         {error && <Alert variant="error">{error}</Alert>}
         {success && (
           <Alert variant="success">
@@ -150,7 +150,7 @@ export function SubmitResourcePage() {
             ))}
           </select>
           {unitOptions.length === 0 && (
-            <p className="mt-1 text-xs text-slate-400">Todavía no hay unidades disponibles.</p>
+            <p className="mt-1 text-xs text-muted">Todavía no hay unidades disponibles.</p>
           )}
         </div>
 
@@ -161,7 +161,7 @@ export function SubmitResourcePage() {
             </label>
             <span
               className={`text-xs ${
-                titleTooShort ? 'text-amber-600' : 'text-slate-400'
+                titleTooShort ? 'text-warning' : 'text-faint'
               }`}
             >
               {title.trim().length} / {MAX_TITLE}
@@ -188,7 +188,7 @@ export function SubmitResourcePage() {
             <button
               type="button"
               onClick={() => setContent(example)}
-              className="text-xs font-semibold text-brand-700 hover:underline"
+              className="text-xs font-semibold text-accent-text hover:underline"
             >
               Usar ejemplo
             </button>
@@ -203,13 +203,13 @@ export function SubmitResourcePage() {
             placeholder={'# Tema principal\n\nDesarrollá el contenido, agregá ejemplos y fórmulas…'}
           />
           {contentTooShort && (
-            <p className="mt-1 text-xs text-amber-600">
+            <p className="mt-1 text-xs text-warning">
               El contenido debe tener al menos {MIN_CONTENT} caracteres.
             </p>
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-500">
+        <div className="rounded-xl border border-line bg-subtle px-4 py-3 text-xs text-muted">
           El texto se guarda como Markdown crudo y se renderiza de forma segura. No se permite HTML,
           scripts ni enlaces con esquemas peligrosos. Límite: 5 aportes cada 15 minutos y 20 por día.
         </div>

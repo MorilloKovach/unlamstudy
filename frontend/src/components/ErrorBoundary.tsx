@@ -26,15 +26,15 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-[60vh] items-center justify-center px-4">
           <div className="card max-w-lg p-8 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-danger-soft text-danger">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <circle cx="12" cy="12" r="10"/>
                 <line x1="12" y1="8" x2="12" y2="12"/>
                 <line x1="12" y1="16" x2="12.01" y2="16"/>
               </svg>
             </div>
-            <h1 className="text-xl font-bold text-slate-900">Algo salió mal</h1>
-            <p className="mt-2 text-sm text-slate-600">
+            <h1 className="text-xl font-bold text-primary">Algo salió mal</h1>
+            <p className="mt-2 text-sm text-secondary">
               Ocurrió un error inesperado al mostrar esta pantalla. Podés recargar la página para
               continuar.
             </p>

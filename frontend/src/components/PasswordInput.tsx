@@ -4,7 +4,7 @@ import type { InputHTMLAttributes } from 'react'
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 pr-11 text-sm text-slate-900 outline-none transition-colors placeholder:text-slate-400 focus:border-brand-400 focus:ring-[3px] focus:ring-brand-500/10'
+  'w-full rounded-xl border border-line-strong bg-subtle px-3.5 py-2.5 pr-11 text-sm text-primary outline-none transition-colors placeholder:text-faint focus:border-accent focus:ring-[3px] focus:ring-accent/15'
 
 /**
  * Campo de contraseña con botón de ver/ocultar (el clásico "ojito").
@@ -27,7 +27,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         aria-pressed={visible}
         title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 transition-colors hover:text-slate-800"
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-muted transition-colors hover:text-primary"
       >
         {visible ? <EyeOffIcon /> : <EyeIcon />}
       </button>

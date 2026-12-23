@@ -5,6 +5,7 @@ import { changePassword, getMyActivity, getMySubmissions, getProfile, updateProf
 import { clearSubjectApproval, markSubjectApproved } from '../api/subjects'
 import { useAuth } from '../auth/authContext'
 import { Alert } from '../components/Alert'
+import { ThemeModeSelector } from '../components/ThemeToggle'
 import { EmptyState, ListSkeleton, Skeleton } from '../components/ui/Feedback'
 import {
   BookOpenIcon,
@@ -45,9 +46,9 @@ const kindLabels: Record<SubmissionKind, string> = {
 }
 
 const statusStyles: Record<string, string> = {
-  Approved: 'bg-emerald-50 text-emerald-700',
-  Pending: 'bg-amber-50 text-amber-700',
-  Rejected: 'bg-red-50 text-red-700',
+  Approved: 'bg-success-soft text-success',
+  Pending: 'bg-warning-soft text-warning',
+  Rejected: 'bg-danger-soft text-danger',
 }
 
 export function ProfilePage() {
@@ -154,30 +155,34 @@ export function ProfilePage() {
   return (
     <div className="space-y-6">
       <header className="card relative overflow-hidden p-6 sm:p-7">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-50 blur-2xl" />
+        <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent-soft blur-2xl" />
         <div className="relative flex flex-wrap items-center gap-5">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 text-xl font-bold text-white shadow-lg shadow-emerald-900/20">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-900 text-xl font-bold text-white shadow-card">
             {initials || <BookOpenIcon className="h-6 w-6" />}
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{profile.fullName}</h1>
-              <span className="badge bg-brand-50 text-brand-700">{roleLabel(profile.role)}</span>
+              <h1 className="text-2xl font-bold tracking-tight text-primary">{profile.fullName}</h1>
+              <span className="badge bg-accent-soft text-accent-text">{roleLabel(profile.role)}</span>
             </div>
-            <p className="mt-0.5 truncate text-sm text-slate-500">{profile.email}</p>
-            <p className="mt-1 text-xs text-slate-400">Miembro desde {formatDate(profile.createdAt)}</p>
+            <p className="mt-0.5 truncate text-sm text-muted">{profile.email}</p>
+            <p className="mt-1 text-xs text-faint">Miembro desde {formatDate(profile.createdAt)}</p>
           </div>
           <div className="flex gap-2">
-            <div className="rounded-xl bg-amber-50 px-4 py-2 text-center">
-              <p className="text-xl font-bold text-amber-700">{profile.reputationPoints}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Reputación</p>
+            <div className="rounded-xl bg-warning-soft px-4 py-2 text-center">
+              <p className="text-xl font-bold text-warning">{profile.reputationPoints}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-warning">
+                Reputación
+              </p>
             </div>
-            <div className="rounded-xl bg-emerald-50 px-4 py-2 text-center">
-              <p className="text-xl font-bold text-emerald-700">{profile.approvedContributions}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600">Aportes</p>
+            <div className="rounded-xl bg-success-soft px-4 py-2 text-center">
+              <p className="text-xl font-bold text-success">{profile.approvedContributions}</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-success">
+                Aportes
+              </p>
             </div>
-            <div className="rounded-xl bg-sky-50 px-4 py-2 text-center">
-              <p className="text-xl font-bold text-sky-700">
+            <div className="rounded-xl bg-info-soft px-4 py-2 text-center">
+              <p className="text-xl font-bold text-info">
                 {profile.averageSubjectGrade === null
                   ? '—'
                   : profile.averageSubjectGrade.toLocaleString('es-AR', {
@@ -185,7 +190,7 @@ export function ProfilePage() {
                       maximumFractionDigits: 2,
                     })}
               </p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-info">
                 Promedio · {profile.approvedSubjectCount}{' '}
                 {profile.approvedSubjectCount === 1 ? 'materia' : 'materias'}
               </p>
@@ -194,14 +199,14 @@ export function ProfilePage() {
         </div>
       </header>
 
-      <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+      <div className="flex gap-1 rounded-xl border border-line bg-surface p-1 shadow-card">
         {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => setTab(item.id)}
             className={`flex-1 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors ${
-              tab === item.id ? 'bg-brand-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+              tab === item.id ? 'bg-accent text-white shadow-sm' : 'text-secondary hover:bg-inset'
             }`}
           >
             {item.label}
@@ -291,10 +296,10 @@ function ActivityDetails({ activity }: { activity: MyActivity }) {
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="card p-5">
           <h2 className="section-title">Actividad reciente</h2>
-          <p className="mt-1 text-sm text-slate-500">Tus últimos exámenes y guías.</p>
+          <p className="mt-1 text-sm text-muted">Tus últimos exámenes y guías.</p>
 
           {recent.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+            <div className="mt-4 rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-muted">
               Todavía no registraste actividad. ¡Empezá con una práctica!
             </div>
           ) : (
@@ -303,9 +308,9 @@ function ActivityDetails({ activity }: { activity: MyActivity }) {
                 <li key={`${item.type}-${item.targetId}-${item.createdAt}`}>
                   <Link
                     to={item.type === 'Exam' ? `/exams/${item.targetId}` : `/guides/${item.targetId}`}
-                    className="flex items-center gap-3 rounded-xl border border-slate-100 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+                    className="flex items-center gap-3 rounded-xl border border-line-faint p-3 transition-colors hover:border-accent-border hover:bg-accent-soft/30"
                   >
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-500">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-subtle text-muted">
                       {item.type === 'Exam' ? (
                         <ClipboardCheckIcon className="h-4 w-4" />
                       ) : (
@@ -313,16 +318,16 @@ function ActivityDetails({ activity }: { activity: MyActivity }) {
                       )}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-800">{item.title}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="truncate text-sm font-medium text-primary">{item.title}</p>
+                      <p className="text-xs text-faint">
                         {item.subjectName} · {formatDate(item.createdAt)}
                       </p>
                     </div>
                     <span className="shrink-0 text-right">
-                      <span className="block text-sm font-bold text-slate-800">
+                      <span className="block text-sm font-bold text-primary">
                         {item.type === 'Exam' ? `${item.grade ?? '—'}/10` : `${item.percentage}%`}
                       </span>
-                      <span className="block text-[10px] text-slate-400">
+                      <span className="block text-[10px] text-faint">
                         {item.score}/{item.total}
                       </span>
                     </span>
@@ -335,10 +340,10 @@ function ActivityDetails({ activity }: { activity: MyActivity }) {
 
         <section className="card p-5">
           <h2 className="section-title">Progreso por materia</h2>
-          <p className="mt-1 text-sm text-slate-500">Tu promedio y actividad en cada materia.</p>
+          <p className="mt-1 text-sm text-muted">Tu promedio y actividad en cada materia.</p>
 
           {subjects.length === 0 ? (
-            <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+            <div className="mt-4 rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-muted">
               Cuando rindas exámenes o completes guías vas a ver tu progreso acá.
             </div>
           ) : (
@@ -347,11 +352,11 @@ function ActivityDetails({ activity }: { activity: MyActivity }) {
                 <Link
                   key={subject.subjectId}
                   to={`/subjects/${subject.subjectId}`}
-                  className="block rounded-xl border border-slate-100 p-3 transition-colors hover:border-brand-200 hover:bg-brand-50/30"
+                  className="block rounded-xl border border-line-faint p-3 transition-colors hover:border-accent-border hover:bg-accent-soft/30"
                 >
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <p className="truncate text-sm font-semibold text-slate-800">{subject.subjectName}</p>
-                    <span className="badge bg-slate-100 text-slate-600">{subject.subjectCode}</span>
+                    <p className="truncate text-sm font-semibold text-primary">{subject.subjectName}</p>
+                    <span className="badge bg-inset text-secondary">{subject.subjectCode}</span>
                   </div>
                   <ProgressBar
                     value={subject.averageGrade * 10}
@@ -390,13 +395,13 @@ function ApprovedSubjectsCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="section-title">Materias aprobadas</h2>
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-muted">
             Notas finales de acta, con o sin nota cargada. Podés editarlas sin desaprobar la materia.
           </p>
         </div>
-        <div className="rounded-xl bg-sky-50 px-4 py-2 text-center">
-          <p className="text-xl font-bold text-sky-700">{formattedAverage}</p>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-sky-600">
+        <div className="rounded-xl bg-info-soft px-4 py-2 text-center">
+          <p className="text-xl font-bold text-info">{formattedAverage}</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-info">
             Promedio · {profile.approvedSubjectCount}{' '}
             {profile.approvedSubjectCount === 1 ? 'materia' : 'materias'}
           </p>
@@ -404,12 +409,12 @@ function ApprovedSubjectsCard({
       </div>
 
       {profile.approvedSubjects.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+        <div className="mt-4 rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-muted">
           Todavía no marcaste materias aprobadas. Podés hacerlo desde el menú de cada materia
           en el dashboard.
         </div>
       ) : (
-        <ul className="mt-4 divide-y divide-slate-100">
+        <ul className="mt-4 divide-y divide-line-faint">
           {profile.approvedSubjects.map((subject) => (
             <ApprovedSubjectRow
               key={subject.subjectId}
@@ -484,21 +489,21 @@ function ApprovedSubjectRow({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="badge bg-slate-100 text-slate-600">{subject.code}</span>
-            <span className="text-xs text-slate-400">Año {subject.year}</span>
+            <span className="badge bg-inset text-secondary">{subject.code}</span>
+            <span className="text-xs text-faint">Año {subject.year}</span>
             {subject.grade === null ? (
-              <span className="badge bg-amber-50 text-amber-700">Sin nota</span>
+              <span className="badge bg-warning-soft text-warning">Sin nota</span>
             ) : (
-              <span className="badge bg-sky-50 text-sky-700">Nota {subject.grade}</span>
+              <span className="badge bg-info-soft text-info">Nota {subject.grade}</span>
             )}
           </div>
           <Link
             to={`/subjects/${subject.subjectId}`}
-            className="mt-1 block truncate text-sm font-semibold text-slate-800 hover:text-brand-700"
+            className="mt-1 block truncate text-sm font-semibold text-primary hover:text-accent-text"
           >
             {subject.name}
           </Link>
-          <p className="text-xs text-slate-400">Aprobada el {formatDate(subject.approvedAt)}</p>
+          <p className="text-xs text-faint">Aprobada el {formatDate(subject.approvedAt)}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -531,13 +536,13 @@ function ApprovedSubjectRow({
             type="button"
             onClick={() => void handleRemove()}
             disabled={saving}
-            className="btn btn-secondary btn-sm text-red-600"
+            className="btn btn-secondary btn-sm text-danger"
           >
             Quitar
           </button>
         </div>
       </div>
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </li>
   )
 }
@@ -560,27 +565,27 @@ function SubmissionsTab({ submissions }: { submissions: MySubmissions | null }) 
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
         <div className="card p-4 text-center">
-          <p className="text-2xl font-bold text-amber-600">{submissions.pending}</p>
-          <p className="text-xs font-medium text-slate-500">Pendientes</p>
+          <p className="text-2xl font-bold text-warning">{submissions.pending}</p>
+          <p className="text-xs font-medium text-muted">Pendientes</p>
         </div>
         <div className="card p-4 text-center">
-          <p className="text-2xl font-bold text-emerald-600">{submissions.approved}</p>
-          <p className="text-xs font-medium text-slate-500">Aprobados</p>
+          <p className="text-2xl font-bold text-success">{submissions.approved}</p>
+          <p className="text-xs font-medium text-muted">Aprobados</p>
         </div>
         <div className="card p-4 text-center">
-          <p className="text-2xl font-bold text-red-500">{submissions.rejected}</p>
-          <p className="text-xs font-medium text-slate-500">Rechazados</p>
+          <p className="text-2xl font-bold text-danger">{submissions.rejected}</p>
+          <p className="text-xs font-medium text-muted">Rechazados</p>
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-line bg-surface p-1">
         {(['All', 'Pending', 'Approved', 'Rejected'] as const).map((item) => (
           <button
             key={item}
             type="button"
             onClick={() => setFilter(item)}
             className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              filter === item ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100'
+              filter === item ? 'bg-accent-soft text-accent-text' : 'text-muted hover:bg-inset'
             }`}
           >
             {item === 'All' ? 'Todos' : resourceStatusLabels[item]}
@@ -606,19 +611,19 @@ function SubmissionsTab({ submissions }: { submissions: MySubmissions | null }) 
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="badge bg-slate-100 text-slate-600">{kindLabels[submission.kind]}</span>
-                    <span className={`badge ${statusStyles[submission.status] ?? 'bg-slate-100 text-slate-600'}`}>
+                    <span className="badge bg-inset text-secondary">{kindLabels[submission.kind]}</span>
+                    <span className={`badge ${statusStyles[submission.status] ?? 'bg-inset text-secondary'}`}>
                       {resourceStatusLabels[submission.status]}
                     </span>
-                    <span className="text-xs text-slate-400">{submission.subjectName}</span>
+                    <span className="text-xs text-faint">{submission.subjectName}</span>
                   </div>
-                  <h3 className="mt-1.5 font-semibold text-slate-900">{submission.title}</h3>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="mt-1.5 font-semibold text-primary">{submission.title}</h3>
+                  <p className="text-xs text-faint">
                     Enviado el {formatDate(submission.createdAt)}
                     {submission.reviewedAt ? ` · Revisado el ${formatDate(submission.reviewedAt)}` : ''}
                   </p>
                   {submission.status === 'Rejected' && submission.reviewNote && (
-                    <div className="mt-2 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-xs text-red-700">
+                    <div className="mt-2 rounded-lg border border-danger-border bg-danger-soft px-3 py-2 text-xs text-danger">
                       <span className="font-semibold">Motivo del rechazo:</span> {submission.reviewNote}
                     </div>
                   )}
@@ -703,7 +708,7 @@ function AccountTab({
     <div className="grid gap-6 lg:grid-cols-2">
       <section className="card p-6">
         <h2 className="section-title">Datos personales</h2>
-        <p className="mt-1 text-sm text-slate-500">Actualizá tu nombre visible en la comunidad.</p>
+        <p className="mt-1 text-sm text-muted">Actualizá tu nombre visible en la comunidad.</p>
 
         {nameError && <div className="mt-4"><Alert variant="error">{nameError}</Alert></div>}
 
@@ -711,7 +716,7 @@ function AccountTab({
           <div>
             <label className="label" htmlFor="profile-email">Email institucional</label>
             <input id="profile-email" value={profile.email} disabled className="input" />
-            <p className="mt-1 text-xs text-slate-400">El email no se puede modificar.</p>
+            <p className="mt-1 text-xs text-faint">El email no se puede modificar.</p>
           </div>
           <div>
             <label className="label" htmlFor="profile-name">Nombre completo</label>
@@ -732,7 +737,7 @@ function AccountTab({
 
       <section className="card p-6">
         <h2 className="section-title">Seguridad</h2>
-        <p className="mt-1 text-sm text-slate-500">Cambiá tu contraseña periódicamente.</p>
+        <p className="mt-1 text-sm text-muted">Cambiá tu contraseña periódicamente.</p>
 
         {passwordError && <div className="mt-4"><Alert variant="error">{passwordError}</Alert></div>}
 
@@ -762,7 +767,7 @@ function AccountTab({
               maxLength={72}
               autoComplete="new-password"
             />
-            <p className="mt-1 text-xs text-slate-400">Mínimo 10 caracteres.</p>
+            <p className="mt-1 text-xs text-faint">Mínimo 10 caracteres.</p>
           </div>
           <div>
             <label className="label" htmlFor="repeat-password">Repetir nueva contraseña</label>
@@ -782,6 +787,16 @@ function AccountTab({
             {savingPassword ? 'Actualizando…' : 'Cambiar contraseña'}
           </button>
         </form>
+      </section>
+
+      <section className="card p-6 lg:col-span-2">
+        <h2 className="section-title">Apariencia</h2>
+        <p className="mt-1 text-sm text-muted">
+          Elegí cómo se ve la interfaz. El modo Sistema sigue la configuración de tu dispositivo.
+        </p>
+        <div className="mt-4">
+          <ThemeModeSelector />
+        </div>
       </section>
     </div>
   )
