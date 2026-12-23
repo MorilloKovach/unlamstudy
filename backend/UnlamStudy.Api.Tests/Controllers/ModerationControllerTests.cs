@@ -4,14 +4,17 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using Moq;
 using UnlamStudy.Api.Controllers;
+using UnlamStudy.Api.Tests.TestDoubles;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
 using UnlamStudy.Application.Dtos.Resources;
 using UnlamStudy.Application.Dtos.Subjects;
 using UnlamStudy.Domain.Enums;
+using UnlamStudy.Domain.Exceptions;
 using UnlamStudy.Infrastructure.Security;
 
 namespace UnlamStudy.Api.Tests.Controllers;
@@ -24,23 +27,38 @@ public class ModerationControllerTests
     private readonly Mock<IStudyGuideService> _guideService = new();
     private readonly Mock<IUnitProposalService> _unitProposalService = new();
 
-    private ModerationController CreateSut(Guid? reviewerId = null)
+    private ModerationController CreateSut(
+        Guid? reviewerId = null,
+        ILogger<ModerationController>? logger = null,
+        string? traceId = null,
+        string role = nameof(UserRole.Moderator))
     {
         var controller = new ModerationController(
             _resourceService.Object,
             _noteService.Object,
             _examService.Object,
             _guideService.Object,
-            _unitProposalService.Object);
+            _unitProposalService.Object,
+            logger);
 
         if (reviewerId is not null)
         {
             var identity = new ClaimsIdentity(
-                new[] { new Claim(JwtTokenGenerator.UserIdClaim, reviewerId.Value.ToString()) },
+                new[]
+                {
+                    new Claim(JwtTokenGenerator.UserIdClaim, reviewerId.Value.ToString()),
+                    new Claim(JwtTokenGenerator.RoleClaim, role)
+                },
                 "Test");
+            var httpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) };
+            if (traceId is not null)
+            {
+                httpContext.TraceIdentifier = traceId;
+            }
+
             controller.ControllerContext = new ControllerContext
             {
-                HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(identity) }
+                HttpContext = httpContext
             };
         }
 
@@ -119,6 +137,89 @@ public class ModerationControllerTests
 
         authorize.Should().NotBeNull();
         authorize!.Roles.Should().Contain("Moderator").And.Contain("Admin");
+    }
+
+    [Fact]
+    public async Task ApproveExam_ShouldLogActorRoleTypeIdResultAndTraceId()
+    {
+        var reviewerId = Guid.NewGuid();
+        var examId = Guid.NewGuid();
+        var approved = BuildExam(ExamStatus.Approved);
+        _examService
+            .Setup(service => service.ApproveAsync(examId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(approved);
+        var logger = new CapturingLogger<ModerationController>();
+        var controller = CreateSut(reviewerId, logger, "trace-mod-approve", nameof(UserRole.Admin));
+
+        await controller.ApproveExam(examId, CancellationToken.None);
+
+        var entry = logger.Entries.Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Information);
+        entry.Message.Should().Contain("aprobar");
+        entry.Message.Should().Contain("examen");
+        entry.Message.Should().Contain($"ResourceId={examId}");
+        entry.Message.Should().Contain($"ActorId={reviewerId}");
+        entry.Message.Should().Contain("ActorRole=Admin");
+        entry.Message.Should().Contain("Result=aprobado");
+        entry.Message.Should().Contain("TraceId=trace-mod-approve");
+    }
+
+    [Fact]
+    public async Task RejectUnitProposal_ShouldLogRejectedResultWithActorAndTraceId()
+    {
+        var reviewerId = Guid.NewGuid();
+        var proposalId = Guid.NewGuid();
+        var rejected = BuildUnitProposal(UnitProposalStatus.Rejected);
+        _unitProposalService
+            .Setup(service => service.RejectAsync(
+                proposalId,
+                reviewerId,
+                "No corresponde",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rejected);
+        var logger = new CapturingLogger<ModerationController>();
+        var controller = CreateSut(reviewerId, logger, "trace-mod-reject");
+
+        await controller.RejectUnitProposal(
+            proposalId,
+            new UnlamStudy.Application.Dtos.Moderation.RejectItemDto("No corresponde"),
+            CancellationToken.None);
+
+        var entry = logger.Entries.Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Information);
+        entry.Message.Should().Contain("rechazar");
+        entry.Message.Should().Contain("propuesta_unidades");
+        entry.Message.Should().Contain($"ResourceId={proposalId}");
+        entry.Message.Should().Contain($"ActorId={reviewerId}");
+        entry.Message.Should().Contain("ActorRole=Moderator");
+        entry.Message.Should().Contain("Result=rechazado");
+        entry.Message.Should().Contain("TraceId=trace-mod-reject");
+    }
+
+    [Fact]
+    public async Task ApproveGuide_WhenServiceThrows_ShouldLogFailureAndRethrow()
+    {
+        var reviewerId = Guid.NewGuid();
+        var guideId = Guid.NewGuid();
+        _guideService
+            .Setup(service => service.ApproveAsync(guideId, reviewerId, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DomainException("No podés aprobar tu propia guía de estudio."));
+        var logger = new CapturingLogger<ModerationController>();
+        var controller = CreateSut(reviewerId, logger, "trace-mod-fail");
+
+        var act = async () => await controller.ApproveGuide(guideId, CancellationToken.None);
+
+        await act.Should().ThrowAsync<DomainException>();
+        var entry = logger.Entries.Should().ContainSingle().Subject;
+        entry.Level.Should().Be(LogLevel.Warning);
+        entry.Message.Should().Contain("aprobar");
+        entry.Message.Should().Contain("guia_estudio");
+        entry.Message.Should().Contain($"ResourceId={guideId}");
+        entry.Message.Should().Contain($"ActorId={reviewerId}");
+        entry.Message.Should().Contain("Result=fallido");
+        entry.Message.Should().Contain("ExceptionType=DomainException");
+        entry.Message.Should().Contain("TraceId=trace-mod-fail");
+        entry.Exception.Should().BeOfType<DomainException>();
     }
 
     [Fact]

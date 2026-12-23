@@ -13,13 +13,16 @@ using Microsoft.OpenApi;
 using UnlamStudy.Api.Authentication;
 using UnlamStudy.Api.BackgroundServices;
 using UnlamStudy.Api.Configuration;
+using UnlamStudy.Api.Diagnostics;
 using UnlamStudy.Api.Health;
 using UnlamStudy.Api.Middleware;
 using UnlamStudy.Application;
+using UnlamStudy.Application.Abstractions.Diagnostics;
 using UnlamStudy.Application.Abstractions.Persistence;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Exams;
 using UnlamStudy.Application.Dtos.Guides;
+using UnlamStudy.Application.Logging;
 using UnlamStudy.Application.Seed;
 using UnlamStudy.Application.Settings;
 using UnlamStudy.Domain.Entities;
@@ -58,6 +61,10 @@ builder.WebHost.ConfigureKestrel(options =>
 {
     options.Limits.MaxRequestBodySize = maxRequestBodyBytes;
 });
+
+// Contexto de traza de la solicitud para correlacionar logs de auth, correo y moderación.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITraceContext, HttpContextTraceContext>();
 
 // Capas de la aplicación.
 builder.Services.AddApplication();
@@ -344,7 +351,9 @@ static async Task SeedDataAsync(WebApplication app)
 
             if (created)
             {
-                logger.LogInformation("Usuario moderador asegurado: {Email}", moderatorEmail);
+                logger.LogInformation(
+                    "Usuario moderador asegurado: {Email}",
+                    LogSanitizer.MaskEmail(moderatorEmail));
             }
         }
 

@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Mail;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using UnlamStudy.Application.Abstractions.Diagnostics;
 using UnlamStudy.Application.Abstractions.Services;
+using UnlamStudy.Application.Logging;
 using UnlamStudy.Domain.Enums;
 using UnlamStudy.Domain.Exceptions;
 
@@ -13,11 +15,16 @@ public class SmtpEmailSender : IEmailSender
 {
     private readonly EmailSettings _settings;
     private readonly ILogger<SmtpEmailSender> _logger;
+    private readonly ITraceContext? _traceContext;
 
-    public SmtpEmailSender(EmailSettings settings, ILogger<SmtpEmailSender> logger)
+    public SmtpEmailSender(
+        EmailSettings settings,
+        ILogger<SmtpEmailSender> logger,
+        ITraceContext? traceContext = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _traceContext = traceContext;
     }
 
     public async Task SendOtpAsync(
@@ -27,6 +34,21 @@ public class SmtpEmailSender : IEmailSender
         AuthChallengePurpose purpose,
         CancellationToken cancellationToken = default)
     {
+        var maskedEmail = LogSanitizer.MaskEmail(email);
+        var traceId = _traceContext.ResolveTraceId();
+        var smtp = _settings.Smtp;
+        var timeoutSeconds = Math.Max(5, smtp.TimeoutSeconds);
+
+        _logger.LogInformation(
+            "Intento de envío de correo OTP vía SMTP. TraceId={TraceId} Email={Email} Purpose={Purpose} Host={Host} Port={Port} Ssl={EnableSsl} TimeoutSeconds={TimeoutSeconds}",
+            traceId,
+            maskedEmail,
+            purpose,
+            smtp.Host,
+            smtp.Port,
+            smtp.EnableSsl,
+            timeoutSeconds);
+
         var (subject, textBody, htmlBody) = BuildMessage(email, code, expiresAtUtc, purpose);
 
         using var message = new MailMessage
@@ -43,27 +65,46 @@ public class SmtpEmailSender : IEmailSender
         message.AlternateViews.Add(
             AlternateView.CreateAlternateViewFromString(textBody, Encoding.UTF8, "text/plain"));
 
-        using var client = new SmtpClient(_settings.Smtp.Host, _settings.Smtp.Port)
+        using var client = new SmtpClient(smtp.Host, smtp.Port)
         {
-            EnableSsl = _settings.Smtp.EnableSsl,
+            EnableSsl = smtp.EnableSsl,
             DeliveryMethod = SmtpDeliveryMethod.Network,
             UseDefaultCredentials = false,
-            Timeout = Math.Max(5, _settings.Smtp.TimeoutSeconds) * 1000
+            Timeout = timeoutSeconds * 1000
         };
 
-        if (!string.IsNullOrWhiteSpace(_settings.Smtp.UserName))
+        if (!string.IsNullOrWhiteSpace(smtp.UserName))
         {
-            client.Credentials = new NetworkCredential(_settings.Smtp.UserName, _settings.Smtp.Password);
+            client.Credentials = new NetworkCredential(smtp.UserName, smtp.Password);
         }
 
         try
         {
             await client.SendMailAsync(message, cancellationToken);
-            _logger.LogInformation("Código OTP enviado a {Email} para {Purpose}.", email, purpose);
+            _logger.LogInformation(
+                "Correo OTP enviado correctamente. TraceId={TraceId} Email={Email} Purpose={Purpose} Host={Host} Port={Port}",
+                traceId,
+                maskedEmail,
+                purpose,
+                smtp.Host,
+                smtp.Port);
         }
         catch (Exception exception)
         {
-            _logger.LogError(exception, "No se pudo enviar el código OTP a {Email}.", email);
+            var smtpErrorCode = (exception as SmtpException)?.StatusCode.ToString()
+                ?? (exception.InnerException as SmtpException)?.StatusCode.ToString()
+                ?? "SinCodigoSmtp";
+
+            _logger.LogError(
+                exception,
+                "Fallo el envío de correo OTP vía SMTP. TraceId={TraceId} Email={Email} Purpose={Purpose} Host={Host} Port={Port} ErrorCode={ErrorCode} ExceptionType={ExceptionType}",
+                traceId,
+                maskedEmail,
+                purpose,
+                smtp.Host,
+                smtp.Port,
+                smtpErrorCode,
+                exception.GetType().Name);
             throw new EmailDeliveryException(
                 "No pudimos enviar el código por correo. Intentá nuevamente en unos minutos.",
                 exception);
