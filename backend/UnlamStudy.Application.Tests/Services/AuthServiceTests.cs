@@ -1,11 +1,14 @@
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 using Moq;
+using UnlamStudy.Application.Abstractions.Diagnostics;
 using UnlamStudy.Application.Abstractions.Persistence;
 using UnlamStudy.Application.Abstractions.Security;
 using UnlamStudy.Application.Abstractions.Services;
 using UnlamStudy.Application.Dtos.Auth;
 using UnlamStudy.Application.Services;
 using UnlamStudy.Application.Settings;
+using UnlamStudy.Application.Tests.TestDoubles;
 using UnlamStudy.Domain.Entities;
 using UnlamStudy.Domain.Enums;
 using UnlamStudy.Domain.Exceptions;
@@ -64,7 +67,9 @@ public class AuthServiceTests
             .Returns(Task.CompletedTask);
     }
 
-    private AuthService CreateSut() => new(
+    private AuthService CreateSut(
+        ILogger<AuthService>? logger = null,
+        ITraceContext? traceContext = null) => new(
         _users.Object,
         _challenges.Object,
         _hasher.Object,
@@ -73,7 +78,9 @@ public class AuthServiceTests
         _emailSender.Object,
         _unitOfWork.Object,
         _otp,
-        _time);
+        _time,
+        logger,
+        traceContext);
 
     [Fact]
     public async Task RegisterAsync_WithValidData_ShouldCreateChallengeAndSendCode()
@@ -275,6 +282,106 @@ public class AuthServiceTests
             new LoginRequestDto(ValidEmail, "wrong-password"));
 
         await act.Should().ThrowAsync<UnauthorizedAccessException>();
+    }
+
+    [Fact]
+    public async Task LoginAsync_WithUnknownEmail_ShouldLogInternalReasonWithMaskedEmailAndTraceId()
+    {
+        _users.Setup(repository => repository.GetByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((User?)null);
+        _hasher.Setup(hasher => hasher.Verify(It.IsAny<string>(), It.IsAny<string>())).Returns(false);
+        var logger = new CapturingLogger<AuthService>();
+        var traceContext = new Mock<ITraceContext>();
+        traceContext.SetupGet(context => context.TraceId).Returns("trace-login-unknown");
+
+        var act = async () => await CreateSut(logger, traceContext.Object).LoginAsync(
+            new LoginRequestDto(ValidEmail, ValidPassword));
+
+        var exception = (await act.Should().ThrowAsync<UnauthorizedAccessException>()).Which;
+        exception.Message.Should().Be("Las credenciales ingresadas son inválidas.");
+
+        var logs = string.Join(Environment.NewLine, logger.Entries.Select(entry => entry.Message));
+        logs.Should().Contain("Inicio de sesión solicitado");
+        logs.Should().Contain("TraceId=trace-login-unknown");
+        logs.Should().Contain("Email=j***@alumno.unlam.edu.ar");
+        logs.Should().Contain("Reason=UsuarioInexistente");
+        logs.Should().NotContain(ValidEmail);
+        logs.Should().NotContain(ValidPassword);
+    }
+
+    [Fact]
+    public async Task LoginAsync_WithWrongPassword_ShouldLogDifferentInternalReasonButKeepGenericClientMessage()
+    {
+        var user = new User(Guid.NewGuid(), ValidEmail, HashedPassword, "Juan Pérez");
+        _users.Setup(repository => repository.GetByEmailAsync(ValidEmail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _hasher.Setup(hasher => hasher.Verify(It.IsAny<string>(), HashedPassword)).Returns(false);
+        var logger = new CapturingLogger<AuthService>();
+        var traceContext = new Mock<ITraceContext>();
+        traceContext.SetupGet(context => context.TraceId).Returns("trace-login-password");
+
+        var act = async () => await CreateSut(logger, traceContext.Object).LoginAsync(
+            new LoginRequestDto(ValidEmail, "wrong-password"));
+
+        var exception = (await act.Should().ThrowAsync<UnauthorizedAccessException>()).Which;
+        exception.Message.Should().Be("Las credenciales ingresadas son inválidas.");
+
+        var logs = string.Join(Environment.NewLine, logger.Entries.Select(entry => entry.Message));
+        logs.Should().Contain("TraceId=trace-login-password");
+        logs.Should().Contain("Email=j***@alumno.unlam.edu.ar");
+        logs.Should().Contain("Reason=ContrasenaIncorrecta");
+        logs.Should().NotContain("UsuarioInexistente");
+        logs.Should().NotContain(ValidEmail);
+        logs.Should().NotContain("wrong-password");
+        logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WhenSendWindowLimitIsReached_ShouldLogRateLimitWithTraceIdAndMaskedEmail()
+    {
+        _hasher.Setup(hasher => hasher.Hash(ValidPassword)).Returns(HashedPassword);
+        _challenges
+            .Setup(repository => repository.CountRequestsByEmailSinceAsync(
+                ValidEmail,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_otp.MaxSendsPerWindow);
+        var logger = new CapturingLogger<AuthService>();
+        var traceContext = new Mock<ITraceContext>();
+        traceContext.SetupGet(context => context.TraceId).Returns("trace-limit-window");
+
+        var act = async () => await CreateSut(logger, traceContext.Object).RegisterAsync(
+            new RegisterRequestDto(ValidEmail, ValidPassword, "Juan Pérez"));
+
+        await act.Should().ThrowAsync<RateLimitException>();
+
+        var logs = string.Join(Environment.NewLine, logger.Entries.Select(entry => entry.Message));
+        logs.Should().Contain("Registro iniciado");
+        logs.Should().Contain("TraceId=trace-limit-window");
+        logs.Should().Contain("Email=j***@alumno.unlam.edu.ar");
+        logs.Should().Contain("Rule=SendWindow");
+        logs.Should().NotContain(ValidEmail);
+        logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WithValidData_ShouldLogStartAndOtpRecordWithoutFullEmailOrCode()
+    {
+        _hasher.Setup(hasher => hasher.Hash(ValidPassword)).Returns(HashedPassword);
+        var logger = new CapturingLogger<AuthService>();
+        var traceContext = new Mock<ITraceContext>();
+        traceContext.SetupGet(context => context.TraceId).Returns("trace-register-ok");
+
+        await CreateSut(logger, traceContext.Object).RegisterAsync(
+            new RegisterRequestDto(ValidEmail, ValidPassword, "Juan Pérez"));
+
+        var logs = string.Join(Environment.NewLine, logger.Entries.Select(entry => entry.Message));
+        logs.Should().Contain("Registro iniciado");
+        logs.Should().Contain("OtpRequestLogs");
+        logs.Should().Contain("TraceId=trace-register-ok");
+        logs.Should().Contain("Email=j***@alumno.unlam.edu.ar");
+        logs.Should().NotContain(ValidEmail);
+        logs.Should().NotContain(Code);
     }
 
     [Fact]

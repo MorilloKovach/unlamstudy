@@ -86,13 +86,32 @@ public class ExceptionHandlingMiddleware
                 "Ocurrió un error inesperado. Intentá nuevamente.")
         };
 
+        var traceId = context.TraceIdentifier;
+        var method = context.Request.Method;
+        var path = context.Request.Path.ToString();
+        var exceptionType = exception.GetType().Name;
+
         if (statusCode >= StatusCodes.Status500InternalServerError)
         {
-            _logger.LogError(exception, "Error no controlado procesando {Path}", context.Request.Path);
+            _logger.LogError(
+                exception,
+                "Error no controlado. TraceId={TraceId} Method={Method} Path={Path} StatusCode={StatusCode} ExceptionType={ExceptionType}",
+                traceId,
+                method,
+                path,
+                statusCode,
+                exceptionType);
         }
         else
         {
-            _logger.LogWarning("Error controlado: {Message}", exception.Message);
+            _logger.LogWarning(
+                "Error controlado. TraceId={TraceId} Method={Method} Path={Path} StatusCode={StatusCode} ExceptionType={ExceptionType} Message={Message}",
+                traceId,
+                method,
+                path,
+                statusCode,
+                exceptionType,
+                exception.Message);
         }
 
         if (exception is RateLimitException rateLimitException)
