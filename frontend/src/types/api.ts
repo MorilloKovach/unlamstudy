@@ -491,6 +491,7 @@ export interface RelatedSubject {
 }
 
 export interface ElectiveOption {
+  key: string
   code: string
   name: string
   weeklyHours: number
@@ -575,6 +576,59 @@ export interface GuideCompletionResult {
 
 export interface RejectItemRequest {
   reason: string | null
+}
+
+/* -------------------------------------------------------------------------- */
+/* Votación anónima de dificultad y modalidad por materia                     */
+/* -------------------------------------------------------------------------- */
+
+export type RecommendedModality = 'Cuatrimestre' | 'Verano' | 'Libre'
+
+export interface MySubjectVote {
+  difficulty: number
+  recommendedModality: RecommendedModality
+  updatedAt: string
+}
+
+export interface DifficultyCount {
+  level: number
+  count: number
+}
+
+export interface ModalityCount {
+  modality: RecommendedModality
+  count: number
+}
+
+export interface VoteSummary {
+  totalVotes: number
+  averageDifficulty: number | null
+  recommendedModality: RecommendedModality | null
+  difficultyDistribution: DifficultyCount[]
+  modalityDistribution: ModalityCount[]
+  myVote: MySubjectVote | null
+}
+
+export interface ElectiveVoteSummary {
+  key: string
+  code: string
+  name: string
+  weeklyHours: number
+  votes: VoteSummary
+}
+
+export interface SubjectVotes {
+  subjectId: string
+  subjectCode: string
+  isElectiveSlot: boolean
+  summary: VoteSummary | null
+  electives: ElectiveVoteSummary[]
+}
+
+export interface UpsertSubjectVoteRequest {
+  difficulty: number
+  recommendedModality: RecommendedModality
+  electiveKey?: string | null
 }
 
 /* -------------------------------------------------------------------------- */

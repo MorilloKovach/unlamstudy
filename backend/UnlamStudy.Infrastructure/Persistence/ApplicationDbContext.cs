@@ -35,6 +35,8 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     public DbSet<UserSubject> UserSubjects => Set<UserSubject>();
 
+    public DbSet<SubjectVote> SubjectVotes => Set<SubjectVote>();
+
     public DbSet<ExamAttempt> ExamAttempts => Set<ExamAttempt>();
 
     public DbSet<GuideCompletion> GuideCompletions => Set<GuideCompletion>();

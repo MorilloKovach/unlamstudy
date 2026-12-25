@@ -595,6 +595,60 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                     b.ToTable("SubjectPrerequisites", (string)null);
                 });
 
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.SubjectVote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Difficulty")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ElectiveKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("RecommendedModality")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ElectiveKey");
+
+                    b.HasIndex("SubjectId");
+
+                    b.HasIndex("UserId", "ElectiveKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SubjectVotes_UserId_ElectiveKey")
+                        .HasFilter("\"ElectiveKey\" IS NOT NULL");
+
+                    b.HasIndex("UserId", "SubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SubjectVotes_UserId_SubjectId")
+                        .HasFilter("\"SubjectId\" IS NOT NULL");
+
+                    b.ToTable("SubjectVotes", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SubjectVotes_Difficulty_Range", "\"Difficulty\" >= 1 AND \"Difficulty\" <= 6");
+
+                            t.HasCheckConstraint("CK_SubjectVotes_SingleTarget", "(\"SubjectId\" IS NOT NULL AND \"ElectiveKey\" IS NULL) OR (\"SubjectId\" IS NULL AND \"ElectiveKey\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("UnlamStudy.Domain.Entities.Unit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -928,6 +982,20 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                     b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
                         .WithMany()
                         .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.SubjectVote", b =>
+                {
+                    b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("UnlamStudy.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

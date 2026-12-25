@@ -1,7 +1,7 @@
 namespace UnlamStudy.Application.Seed;
 
 /// <summary>Definición de una materia electiva disponible para cubrir Electiva I/II/III.</summary>
-public record ElectiveOptionDefinition(string Code, string Name, int WeeklyHours);
+public record ElectiveOptionDefinition(string Key, string Code, string Name, int WeeklyHours);
 
 /// <summary>
 /// Correlatividades oficiales del Plan 2023 de Ingeniería en Informática (UNLaM)
@@ -20,11 +20,11 @@ public static class CurriculumPrerequisites
     public static readonly IReadOnlyList<ElectiveOptionDefinition> ElectiveOptions =
         new List<ElectiveOptionDefinition>
         {
-            new("03677", "Lenguaje Orientado a Negocios", 4),
-            new("03678", "Tecnologías en Seguridad", 4),
-            new("03599", "Redes Móviles e IoT", 4),
-            new("03679", "Informática Biomédica y Tecnologías de la Salud", 4),
-            new("03679", "Visión Artificial", 4)
+            new("lenguaje-orientado-a-negocios", "03677", "Lenguaje Orientado a Negocios", 4),
+            new("tecnologias-en-seguridad", "03678", "Tecnologías en Seguridad", 4),
+            new("redes-moviles-e-iot", "03599", "Redes Móviles e IoT", 4),
+            new("informatica-biomedica", "03679", "Informática Biomédica y Tecnologías de la Salud", 4),
+            new("vision-artificial", "03679", "Visión Artificial", 4)
         };
 
     /// <summary>
@@ -107,6 +107,23 @@ public static class CurriculumPrerequisites
             ["03673"] = new[] { "03652", "03653", "03661" },
             ["03674"] = new[] { "03652", "03653", "03661" }
         };
+
+    /// <summary>Indica si el código corresponde a un espacio curricular de electiva (I, II o III).</summary>
+    public static bool IsElectiveSlot(string subjectCode) =>
+        ElectiveSlotCodes.Contains(subjectCode);
+
+    /// <summary>Busca una electiva oficial por su clave canónica única.</summary>
+    public static ElectiveOptionDefinition? FindElectiveOption(string? electiveKey)
+    {
+        if (string.IsNullOrWhiteSpace(electiveKey))
+        {
+            return null;
+        }
+
+        var normalized = electiveKey.Trim();
+        return ElectiveOptions.FirstOrDefault(
+            option => string.Equals(option.Key, normalized, StringComparison.OrdinalIgnoreCase));
+    }
 
     /// <summary>
     /// Devuelve las 5 opciones de electivas si el código corresponde a Electiva I, II o III.

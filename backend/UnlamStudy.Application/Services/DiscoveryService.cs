@@ -245,7 +245,7 @@ public class DiscoveryService : IDiscoveryService
 
         var electiveOptions = CurriculumPrerequisites
             .GetElectiveOptionsForSubject(subject.Code)
-            .Select(option => new ElectiveOptionDto(option.Code, option.Name, option.WeeklyHours))
+            .Select(option => new ElectiveOptionDto(option.Key, option.Code, option.Name, option.WeeklyHours))
             .ToList();
 
         var resourcesByUnit = resources

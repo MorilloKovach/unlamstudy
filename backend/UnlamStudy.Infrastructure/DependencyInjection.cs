@@ -79,6 +79,7 @@ public static class DependencyInjection
         services.AddScoped<IExamRepository, ExamRepository>();
         services.AddScoped<IStudyGuideRepository, StudyGuideRepository>();
         services.AddScoped<IUserSubjectRepository, UserSubjectRepository>();
+        services.AddScoped<ISubjectVoteRepository, SubjectVoteRepository>();
         services.AddScoped<IExamAttemptRepository, ExamAttemptRepository>();
         services.AddScoped<IGuideCompletionRepository, GuideCompletionRepository>();
         services.AddScoped<IAuthChallengeRepository, AuthChallengeRepository>();

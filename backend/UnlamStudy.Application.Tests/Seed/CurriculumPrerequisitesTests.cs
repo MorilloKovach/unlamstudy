@@ -120,6 +120,11 @@ public class CurriculumPrerequisitesTests
 
         options.Should().HaveCount(5);
         options.Should().OnlyContain(option => option.WeeklyHours == 4);
+        options.Select(option => option.Key).Should().OnlyHaveUniqueItems();
+        CurriculumPrerequisites.FindElectiveOption("informatica-biomedica")!.Name
+            .Should().Be("Informática Biomédica y Tecnologías de la Salud");
+        CurriculumPrerequisites.FindElectiveOption("vision-artificial")!.Name
+            .Should().Be("Visión Artificial");
         options.Select(option => option.Name).Should().BeEquivalentTo(new[]
         {
             "Lenguaje Orientado a Negocios",

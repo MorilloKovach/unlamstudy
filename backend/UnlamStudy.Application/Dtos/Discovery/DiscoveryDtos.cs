@@ -52,6 +52,7 @@ public record RelatedSubjectDto(
 
 /// <summary>Opción de materia electiva disponible para cubrir Electiva I, II o III.</summary>
 public record ElectiveOptionDto(
+    string Key,
     string Code,
     string Name,
     int WeeklyHours);
