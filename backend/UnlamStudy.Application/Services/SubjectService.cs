@@ -11,15 +11,18 @@ namespace UnlamStudy.Application.Services;
 public class SubjectService : ISubjectService
 {
     private readonly ISubjectRepository _subjectRepository;
+    private readonly ISubjectPrerequisiteRepository _prerequisiteRepository;
     private readonly IUserSubjectRepository _userSubjectRepository;
     private readonly IUnitOfWork _unitOfWork;
 
     public SubjectService(
         ISubjectRepository subjectRepository,
+        ISubjectPrerequisiteRepository prerequisiteRepository,
         IUserSubjectRepository userSubjectRepository,
         IUnitOfWork unitOfWork)
     {
         _subjectRepository = subjectRepository ?? throw new ArgumentNullException(nameof(subjectRepository));
+        _prerequisiteRepository = prerequisiteRepository ?? throw new ArgumentNullException(nameof(prerequisiteRepository));
         _userSubjectRepository = userSubjectRepository ?? throw new ArgumentNullException(nameof(userSubjectRepository));
         _unitOfWork = unitOfWork ?? throw new ArgumentNullException(nameof(unitOfWork));
     }
@@ -196,6 +199,68 @@ public class SubjectService : ISubjectService
             .OrderBy(subject => subject.Code, StringComparer.Ordinal)
             .Select(subject => MapToDto(subject))
             .ToList();
+    }
+
+    public async Task<int> SyncPrerequisitesAsync(CancellationToken cancellationToken = default)
+    {
+        var subjects = await _subjectRepository.GetAllAsync(cancellationToken);
+        var subjectByCode = subjects.ToDictionary(subject => subject.Code, StringComparer.OrdinalIgnoreCase);
+        var existingLinks = await _prerequisiteRepository.GetAllAsync(cancellationToken);
+
+        var desiredPairs = new HashSet<(Guid SubjectId, Guid PrerequisiteSubjectId)>();
+
+        foreach (var (subjectCode, prerequisiteCodes) in CurriculumPrerequisites.RequiredBySubjectCode)
+        {
+            if (!subjectByCode.TryGetValue(subjectCode, out var subject))
+            {
+                continue;
+            }
+
+            foreach (var prerequisiteCode in prerequisiteCodes)
+            {
+                if (!subjectByCode.TryGetValue(prerequisiteCode, out var prerequisite))
+                {
+                    continue;
+                }
+
+                if (subject.Id == prerequisite.Id)
+                {
+                    continue;
+                }
+
+                desiredPairs.Add((subject.Id, prerequisite.Id));
+            }
+        }
+
+        var existingPairs = existingLinks
+            .Select(link => (link.SubjectId, link.PrerequisiteSubjectId))
+            .ToHashSet();
+
+        var toAdd = desiredPairs
+            .Where(pair => !existingPairs.Contains(pair))
+            .Select(pair => new SubjectPrerequisite(Guid.NewGuid(), pair.SubjectId, pair.PrerequisiteSubjectId))
+            .ToList();
+
+        var toRemove = existingLinks
+            .Where(link => !desiredPairs.Contains((link.SubjectId, link.PrerequisiteSubjectId)))
+            .ToList();
+
+        if (toAdd.Count > 0)
+        {
+            await _prerequisiteRepository.AddRangeAsync(toAdd, cancellationToken);
+        }
+
+        if (toRemove.Count > 0)
+        {
+            _prerequisiteRepository.RemoveRange(toRemove);
+        }
+
+        if (toAdd.Count > 0 || toRemove.Count > 0)
+        {
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+
+        return desiredPairs.Count;
     }
 
     private async Task<Dictionary<Guid, UserSubject>> GetUserSubjectMapAsync(

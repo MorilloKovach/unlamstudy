@@ -572,6 +572,29 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                     b.ToTable("Subjects", (string)null);
                 });
 
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.SubjectPrerequisite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PrerequisiteSubjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SubjectId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PrerequisiteSubjectId");
+
+                    b.HasIndex("SubjectId", "PrerequisiteSubjectId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SubjectPrerequisites_SubjectId_PrerequisiteSubjectId");
+
+                    b.ToTable("SubjectPrerequisites", (string)null);
+                });
+
             modelBuilder.Entity("UnlamStudy.Domain.Entities.Unit", b =>
                 {
                     b.Property<Guid>("Id")
@@ -891,6 +914,21 @@ namespace UnlamStudy.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UploadedById")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("UnlamStudy.Domain.Entities.SubjectPrerequisite", b =>
+                {
+                    b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("PrerequisiteSubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UnlamStudy.Domain.Entities.Subject", null)
+                        .WithMany()
+                        .HasForeignKey("SubjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
 

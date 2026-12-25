@@ -11,10 +11,15 @@ namespace UnlamStudy.Application.Tests.Services;
 public class SubjectServiceTests
 {
     private readonly Mock<ISubjectRepository> _subjects = new();
+    private readonly Mock<ISubjectPrerequisiteRepository> _prerequisites = new();
     private readonly Mock<IUserSubjectRepository> _userSubjects = new();
     private readonly Mock<IUnitOfWork> _unitOfWork = new();
 
-    private SubjectService CreateSut() => new(_subjects.Object, _userSubjects.Object, _unitOfWork.Object);
+    private SubjectService CreateSut() => new(
+        _subjects.Object,
+        _prerequisites.Object,
+        _userSubjects.Object,
+        _unitOfWork.Object);
 
     private static Subject BuildSubjectWithUnits(int year)
     {
@@ -681,5 +686,73 @@ public class SubjectServiceTests
             .Select(unit => unit.Title)
             .Should()
             .Equal(expectedUnits);
+    }
+
+    [Fact]
+    public async Task SyncPrerequisitesAsync_WhenEmpty_ShouldInsertAll100LinksIdempotently()
+    {
+        var allSubjects = CurriculumSubjects.Create();
+        var store = new List<SubjectPrerequisite>();
+
+        _subjects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(allSubjects);
+        _prerequisites.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => store.ToList());
+        _prerequisites
+            .Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<SubjectPrerequisite>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<SubjectPrerequisite>, CancellationToken>((items, _) => store.AddRange(items))
+            .Returns(Task.CompletedTask);
+
+        var sut = CreateSut();
+
+        var firstCount = await sut.SyncPrerequisitesAsync();
+        var secondCount = await sut.SyncPrerequisitesAsync();
+
+        firstCount.Should().Be(100);
+        secondCount.Should().Be(100);
+        store.Should().HaveCount(100);
+        _prerequisites.Verify(
+            r => r.AddRangeAsync(It.IsAny<IEnumerable<SubjectPrerequisite>>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+        _prerequisites.Verify(
+            r => r.RemoveRange(It.IsAny<IEnumerable<SubjectPrerequisite>>()),
+            Times.Never);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task SyncPrerequisitesAsync_WhenObsoleteLinkExists_ShouldRemoveIt()
+    {
+        var allSubjects = CurriculumSubjects.Create();
+        var byCode = allSubjects.ToDictionary(subject => subject.Code);
+        var obsolete = new SubjectPrerequisite(Guid.NewGuid(), byCode["03621"].Id, byCode["03622"].Id);
+        var store = new List<SubjectPrerequisite> { obsolete };
+
+        _subjects.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(allSubjects);
+        _prerequisites.Setup(r => r.GetAllAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => store.ToList());
+        _prerequisites
+            .Setup(r => r.AddRangeAsync(It.IsAny<IEnumerable<SubjectPrerequisite>>(), It.IsAny<CancellationToken>()))
+            .Callback<IEnumerable<SubjectPrerequisite>, CancellationToken>((items, _) => store.AddRange(items))
+            .Returns(Task.CompletedTask);
+        _prerequisites
+            .Setup(r => r.RemoveRange(It.IsAny<IEnumerable<SubjectPrerequisite>>()))
+            .Callback<IEnumerable<SubjectPrerequisite>>(items =>
+            {
+                foreach (var item in items.ToList())
+                {
+                    store.Remove(item);
+                }
+            });
+
+        var sut = CreateSut();
+
+        var count = await sut.SyncPrerequisitesAsync();
+
+        count.Should().Be(100);
+        store.Should().HaveCount(100);
+        store.Should().NotContain(obsolete);
+        _unitOfWork.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 }

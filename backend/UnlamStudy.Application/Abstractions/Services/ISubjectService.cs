@@ -56,4 +56,10 @@ public interface ISubjectService
     /// insertando únicamente las que todavía no existen según su código.
     /// </summary>
     Task<IReadOnlyList<SubjectDto>> SeedAllSubjectsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sincroniza de forma idempotente las correlatividades oficiales del plan vigente,
+    /// agregando las faltantes y eliminando las que ya no correspondan.
+    /// </summary>
+    Task<int> SyncPrerequisitesAsync(CancellationToken cancellationToken = default);
 }

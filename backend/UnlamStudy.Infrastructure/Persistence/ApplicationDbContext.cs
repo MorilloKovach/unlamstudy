@@ -19,6 +19,8 @@ public class ApplicationDbContext : DbContext, IUnitOfWork
 
     public DbSet<Subject> Subjects => Set<Subject>();
 
+    public DbSet<SubjectPrerequisite> SubjectPrerequisites => Set<SubjectPrerequisite>();
+
     public DbSet<Unit> Units => Set<Unit>();
 
     public DbSet<Resource> Resources => Set<Resource>();

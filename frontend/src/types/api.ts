@@ -481,6 +481,21 @@ export interface SubjectUnitOverview {
   resourceCount: number
 }
 
+export interface RelatedSubject {
+  id: string
+  name: string
+  code: string
+  year: number
+  isApproved: boolean
+  isMine: boolean
+}
+
+export interface ElectiveOption {
+  code: string
+  name: string
+  weeklyHours: number
+}
+
 export interface SubjectOverview {
   id: string
   name: string
@@ -497,6 +512,9 @@ export interface SubjectOverview {
   myCompletedGuides: number
   myExamAttempts: number
   units: SubjectUnitOverview[]
+  prerequisites: RelatedSubject[]
+  unlocks: RelatedSubject[]
+  electiveOptions: ElectiveOption[]
 }
 
 export type UnitProposalStatus = 'Pending' | 'Approved' | 'Rejected'

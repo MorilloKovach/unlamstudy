@@ -72,6 +72,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ISubjectRepository, SubjectRepository>();
+        services.AddScoped<ISubjectPrerequisiteRepository, SubjectPrerequisiteRepository>();
         services.AddScoped<IResourceRepository, ResourceRepository>();
         services.AddScoped<INoteEditProposalRepository, NoteEditProposalRepository>();
         services.AddScoped<IUnitProposalRepository, UnitProposalRepository>();
